@@ -1,3 +1,30 @@
+# --- geo-oxt ---------------------------------------------------------------
+
+# Working notes, kept on this computer only
+temp/
+brainstorm/
+
+# Claude Code and session files
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+HANDOFF.md
+.mcp.json
+
+# Extensions that are still only a plan (a README and nothing else)
+extensions/draw-carto/
+extensions/geo-functions/
+extensions/gpkg-editor/
+
+# Built extensions: rebuild with tools/build_oxt.py
+*.oxt
+
+# LibreOffice lock files and test output
+.~lock.*#
+oxt_check/
+
+# --- Python (GitHub template) ----------------------------------------------
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

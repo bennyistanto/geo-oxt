@@ -1,0 +1,374 @@
+"""Location maps without LibreOffice: reading coordinates, the part of the earth to show, clipping and the grid."""
+import math
+import re
+
+from .core import RADIUS, laea, rings
+
+ASPECT = 0.75           # height / width of the map area of a location map
+DEGREE = RADIUS * math.pi / 180  # metres in a degree along a great circle
+KINDS = {"admin": "An admin area", "point": "A coordinate", "box": "A bounding box"}
+AROUND = {"admin": (1, 1.5, 2, 3, 5), "box": (1, 1.5, 2, 3, 5), "point": (2, 5, 10, 25, 50, 100, 250, 500, 1000)}
+STEPS = (0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 15, 30)  # grid spacing in degrees
+
+
+LOCATION = {"show": "admin", "iso": None, "level": 0, "code": None, "point": [28.2833, -15.4167], "point_label": "",
+            "box": [27.5, -16.0, 29.0, -15.0], "around": 2, "title": "", "scalebar": True, "north": True, "grid": True,
+            "names": True, "background": "white", "markers": [], "marker_symbol": "circle", "marker_colour": "blue", "note": ""}
+PAPERS = ("white", "grey", "none")
+SYMBOLS = {"circle": "Circle", "square": "Square", "triangle": "Triangle", "diamond": "Diamond", "star": "Star",
+           "none": "Text only"}
+MARKER_COLOURS = {"blue": ("Dark blue", 0x1F4E79), "black": ("Black", 0x222222), "red": ("Red", 0xC00000),
+                  "orange": ("Orange", 0xE66101), "green": ("Green", 0x1B7837), "purple": ("Purple", 0x5E3C99)}
+MOST_MARKERS = 500
+
+
+def parse_markers(text):
+    """Markers from text, one per line: latitude, longitude, label. [[lon, lat, label]].
+
+    The label is optional and may hold commas. Lines may also be separated by semicolons or tabs, which allows
+    decimal commas in the numbers. Raises ValueError naming the line.
+    """
+    out = []
+    for n, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        sep = "\t" if "\t" in line else ";" if ";" in line else ","
+        parts = [x.strip() for x in line.split(sep, 2)]
+        if len(parts) < 2:
+            raise ValueError(f"Marker line {n}: give latitude and longitude, separated by a comma.")
+        try:
+            lat, lon = parse_coord(parts[0], "lat"), parse_coord(parts[1], "lon")
+        except ValueError as exc:
+            raise ValueError(f"Marker line {n}: {exc}") from None
+        out.append([lon, lat, parts[2] if len(parts) > 2 else ""])
+    if len(out) > MOST_MARKERS:
+        raise ValueError(f"At most {MOST_MARKERS} markers.")
+    return out
+
+
+def markers_text(markers):
+    """The text the dialog shows for a list of markers."""
+    return "\n".join(f"{lat:.6g}, {lon:.6g}" + (f", {label}" if label else "") for lon, lat, label in markers)
+
+
+def star(x, y, r):
+    """A five-pointed star around (x, y), its points r from the middle."""
+    pts = []
+    for i in range(10):
+        a = math.pi / 2 + i * math.pi / 5
+        rr = r if i % 2 == 0 else r * 0.45
+        pts.append((x + rr * math.cos(a), y - rr * math.sin(a)))
+    return pts
+
+
+def complete_location(params):
+    """Fill in defaults and correct what cannot be drawn, so settings from a file or a macro are always usable."""
+    p = {**LOCATION, **{k: v for k, v in dict(params or {}).items() if k in LOCATION}}
+    p["show"] = p["show"] if p["show"] in KINDS else "admin"
+    p["level"] = max(0, int(p["level"] or 0))
+    p["point"] = [float(x) for x in p["point"]][:2]
+    p["box"] = [float(x) for x in p["box"]][:4]
+    try:
+        p["around"] = float(p["around"])
+    except (TypeError, ValueError):
+        p["around"] = 0
+    if p["around"] not in AROUND[p["show"]]:
+        p["around"] = 50 if p["show"] == "point" else 2
+    p["around"] = int(p["around"]) if p["around"] == int(p["around"]) else p["around"]
+    for k in ("scalebar", "north", "grid", "names"):
+        p[k] = bool(p[k])
+    p["title"], p["point_label"] = str(p["title"] or "").strip(), str(p["point_label"] or "").strip()
+    p["background"] = p["background"] if p["background"] in PAPERS else "white"
+    kept = []
+    for m in p["markers"] if isinstance(p["markers"], (list, tuple)) else []:
+        try:
+            lon, lat = float(m[0]), float(m[1])
+        except (TypeError, ValueError, IndexError):
+            continue
+        if abs(lat) <= 90 and abs(lon) <= 180:
+            kept.append([lon, lat, str(m[2]).strip() if len(m) > 2 and m[2] is not None else ""])
+    p["markers"] = kept[:MOST_MARKERS]
+    p["marker_symbol"] = p["marker_symbol"] if p["marker_symbol"] in SYMBOLS else "circle"
+    p["marker_colour"] = p["marker_colour"] if p["marker_colour"] in MARKER_COLOURS else "blue"
+    p["note"] = str(p["note"] or "").strip()
+    return p
+
+
+def around_text(kind, z):
+    """How a zoom choice reads in the dialog."""
+    if kind == "point":
+        return f"{z:g} km across"
+    return "Just the area" if z == 1 else f"{z:g} times the area"
+
+
+def parse_coord(text, axis):
+    """Degrees from text such as -15.42, 15.42 S, 15°25'12"S or 15 25 12 S. axis is "lat" or "lon".
+
+    Raises ValueError with a message for the dialog.
+    """
+    what = {"lat": "latitude", "lon": "longitude"}[axis]
+    hemis = {"lat": {"N": 1, "S": -1}, "lon": {"E": 1, "W": -1}}[axis]
+    t = text.strip().upper().replace(",", ".")
+    if not t:
+        raise ValueError(f"Enter a {what}.")
+    sign = 0
+    for end in (t[-1], t[0]):
+        if end in "NSEW":
+            if end not in hemis:
+                raise ValueError(f"{end} is not a direction for a {what}.")
+            sign = hemis[end]
+            t = t[:-1] if end == t[-1] else t[1:]
+            break
+    parts = re.sub(r"[°º'’′\"”″]", " ", t).split()
+    try:
+        nums = [float(p) for p in parts]
+    except ValueError:
+        raise ValueError(f"The {what} is not a number of degrees.") from None
+    if not 1 <= len(nums) <= 3 or any(n < 0 for n in nums[1:]) or any(n >= 60 for n in nums[1:]):
+        raise ValueError(f"The {what} is not a number of degrees.")
+    if nums[0] < 0 and sign:
+        raise ValueError(f"Give the {what} either with a minus sign or with a direction, not both.")
+    value = abs(nums[0]) + sum(n / 60 ** i for i, n in enumerate(nums[1:], 1))
+    value *= sign or (-1 if nums[0] < 0 or parts[0].startswith("-") else 1)
+    if abs(value) > (90 if axis == "lat" else 180):
+        raise ValueError(f"A {what} lies between -{90 if axis == 'lat' else 180} and {90 if axis == 'lat' else 180}.")
+    return value
+
+
+def degrees(value, axis, step=1.0):
+    """15.5, "lat" -> 15°30'S. Minutes only when the step needs them."""
+    hemi = ("N", "S") if axis == "lat" else ("E", "W")
+    h = hemi[0] if value >= 0 else hemi[1]
+    v = abs(value)
+    if step >= 1 or abs(v - round(v)) < 1e-9:
+        return f"{round(v)}°{h}"
+    d, m = int(v), (v - int(v)) * 60
+    if step >= 1 / 60 - 1e-9 and abs(m - round(m)) < 1e-6:
+        return f"{d}°{round(m):02d}'{h}"
+    return f"{v:.2f}°{h}"
+
+
+def check_box(west, south, east, north):
+    """Raises ValueError for a box that is not one."""
+    if not (west < east and south < north):
+        raise ValueError("West must be less than east, and south less than north.")
+
+
+def box_ring(west, south, east, north, n=16):
+    """A box as a ring with its edges divided, so it keeps its shape after projecting."""
+    ring = []
+    for i in range(n):
+        ring.append((west + (east - west) * i / n, south))
+    for i in range(n):
+        ring.append((east, south + (north - south) * i / n))
+    for i in range(n):
+        ring.append((east - (east - west) * i / n, north))
+    for i in range(n):
+        ring.append((west, north - (north - south) * i / n))
+    return ring + [ring[0]]
+
+
+def extent(kind, around, geometry=None, point=None, box=None):
+    """What to show: (project, centre x, centre y, width, height) in metres. The map is ASPECT as high as wide.
+
+    admin: geometry is the area. point: (lon, lat), around is the width in km. box: (west, south, east, north).
+    For an area or a box, around is how many times its size the map shows.
+    """
+    if kind == "point":
+        project = laea(*point)
+        w = max(around, 0.1) * 1000
+        return project, 0.0, 0.0, w, w * ASPECT
+    pts = [p for r in rings(geometry) for p in r] if kind == "admin" else box_ring(*box)
+    lons, lats = [p[0] for p in pts], [p[1] for p in pts]
+    project = laea((min(lons) + max(lons)) / 2, (min(lats) + max(lats)) / 2)
+    xy = [project(*p[:2]) for p in pts]
+    x0, x1 = min(p[0] for p in xy), max(p[0] for p in xy)
+    y0, y1 = min(p[1] for p in xy), max(p[1] for p in xy)
+    w, h = max(x1 - x0, 1000) * around, max(y1 - y0, 1000) * around
+    if h / w < ASPECT:
+        h = w * ASPECT
+    else:
+        w = h / ASPECT
+    return project, (x0 + x1) / 2, (y0 + y1) / 2, w, h
+
+
+def clip(ring, x0, y0, x1, y1):
+    """The part of a closed ring inside a rectangle (Sutherland-Hodgman). Page coordinates."""
+    pts = list(ring)
+    for inside, cut in (
+            (lambda p: p[0] >= x0, lambda a, b: (x0, a[1] + (b[1] - a[1]) * (x0 - a[0]) / (b[0] - a[0]))),
+            (lambda p: p[0] <= x1, lambda a, b: (x1, a[1] + (b[1] - a[1]) * (x1 - a[0]) / (b[0] - a[0]))),
+            (lambda p: p[1] >= y0, lambda a, b: (a[0] + (b[0] - a[0]) * (y0 - a[1]) / (b[1] - a[1]), y0)),
+            (lambda p: p[1] <= y1, lambda a, b: (a[0] + (b[0] - a[0]) * (y1 - a[1]) / (b[1] - a[1]), y1))):
+        out = []
+        for i, b in enumerate(pts):
+            a = pts[i - 1]
+            if inside(b):
+                if not inside(a):
+                    out.append(cut(a, b))
+                out.append(b)
+            elif inside(a):
+                out.append(cut(a, b))
+        pts = out
+        if not pts:
+            break
+    return pts
+
+
+def clip_line(line, x0, y0, x1, y1):
+    """The parts of a line inside a rectangle: [[(x, y)]]. Each segment is cut by Liang-Barsky."""
+    parts, current = [], []
+    for a, b in zip(line, line[1:]):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t0, t1, keep = 0.0, 1.0, True
+        for p, q in ((-dx, a[0] - x0), (dx, x1 - a[0]), (-dy, a[1] - y0), (dy, y1 - a[1])):
+            if p == 0:
+                if q < 0:
+                    keep = False
+                    break
+            else:
+                t = q / p
+                if p < 0:
+                    t0 = max(t0, t)
+                else:
+                    t1 = min(t1, t)
+        if not keep or t0 > t1:
+            if current:
+                parts.append(current)
+                current = []
+            continue
+        start, end = [(min(max(a[0] + t * dx, x0), x1), min(max(a[1] + t * dy, y0), y1)) for t in (t0, t1)]
+        if not current:
+            current = [start]
+        current.append(end)
+        if t1 < 1:
+            parts.append(current)
+            current = []
+    if current:
+        parts.append(current)
+    return [p for p in parts if len(p) > 1]
+
+
+class View:
+    """A part of the earth fitted to a box on the page. Page units are 1/100 mm with y downwards."""
+
+    def __init__(self, project, cx, cy, w, h, x, y, width):
+        self.project, self.x, self.y = project, x, y
+        self.scale = width / w  # page units per metre
+        self.width, self.height = width, h * self.scale
+        self.x0, self.y1 = cx - w / 2, cy + h / 2
+        self.box = (x, y, x + self.width, y + self.height)
+
+    def point(self, lon, lat):
+        px, py = self.project(lon, lat)
+        return self.x + (px - self.x0) * self.scale, self.y + (self.y1 - py) * self.scale
+
+    def rings(self, geometry):
+        """The rings of a geometry on the page, cut to the map area. Empty when it lies outside."""
+        out = []
+        for ring in rings(geometry):
+            pts = [self.point(*p[:2]) for p in ring]
+            xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+            if max(xs) < self.box[0] or min(xs) > self.box[2] or max(ys) < self.box[1] or min(ys) > self.box[3]:
+                continue
+            kept = []
+            for p in clip(pts, *self.box):
+                q = (round(p[0]), round(p[1]))
+                if not kept or q != kept[-1]:
+                    kept.append(q)
+            if len(kept) > 2 and kept[0] == kept[-1]:
+                kept.pop()
+            if len(kept) > 2:
+                out.append(kept)
+        return out
+
+    def scale_bar(self):
+        return scale_bar(self.width, self.scale)
+
+    def span(self):
+        """Degrees of longitude and latitude across the map, roughly."""
+        _, lat = self.centre()
+        return self.width / self.scale / DEGREE / max(math.cos(math.radians(lat)), 0.05), self.height / self.scale / DEGREE
+
+    def centre(self):
+        """Longitude and latitude of the middle of the map, found by searching, as there is no inverse here."""
+        if not hasattr(self, "_centre"):
+            tx, ty = self.x + self.width / 2, self.y + self.height / 2
+            lon, lat = getattr(self.project, "origin", (0.0, 0.0))
+            for _ in range(60):  # Newton steps with a numeric derivative
+                x, y = self.point(lon, lat)
+                ex, ey = tx - x, ty - y
+                if abs(ex) < 0.01 and abs(ey) < 0.01:
+                    break
+                d = 1e-4
+                xa, ya = self.point(lon + d, lat)
+                xb, yb = self.point(lon, lat + d)
+                a, b, c, e = (xa - x) / d, (xb - x) / d, (ya - y) / d, (yb - y) / d
+                det = a * e - b * c
+                if det == 0:
+                    break
+                lon += (ex * e - b * ey) / det
+                lat += (a * ey - c * ex) / det
+                lat = max(-89.9, min(89.9, lat))
+            self._centre = (lon, lat)
+        return self._centre
+
+    def grid(self, lines=4):
+        """Grid lines every few degrees: [(axis, value, [[(x, y)]])]. axis "lon" lines run north-south."""
+        lon0, lat0 = self.centre()
+        wide, high = self.span()
+        step = next((s for s in STEPS if max(wide, high) / s <= lines + 1), STEPS[-1])
+        out = []
+        for axis, middle, along, middle2, along2 in (("lon", lon0, wide, lat0, high), ("lat", lat0, high, lon0, wide)):
+            first = math.floor((middle - along) / step) * step
+            v = first
+            while v <= middle + along + 1e-9:
+                if axis == "lat" and abs(v) > 89:
+                    v += step
+                    continue
+                samples = [middle2 - along2 + 2 * along2 * i / 40 for i in range(41)]
+                if axis == "lon":
+                    line = [self.point(v, max(-89.9, min(89.9, t))) for t in samples]
+                else:
+                    line = [self.point(t, v) for t in samples]
+                parts = clip_line(line, *self.box)
+                if parts:
+                    out.append((axis, round(v / step) * step, parts))
+                v += step
+        return out, step
+
+
+def scale_bar(width, scale):
+    """A round length close to a fifth of the map width: (text, page units)."""
+    target = width / scale / 5  # metres
+    base = 10 ** math.floor(math.log10(target))
+    metres = max(m * base for m in (1, 2, 5) if m * base <= target)
+    text = f"{metres / 1000:g} km" if metres >= 1000 else f"{metres:g} m"
+    return text, metres * scale
+
+
+def context_level(width_m, levels):
+    """Which admin level gives useful context lines for a map this many metres wide."""
+    want = 1 if width_m > 400_000 else 2 if width_m > 100_000 else 3
+    have = [n for n in levels if n >= 1]
+    return min(want, max(have)) if have else 0
+
+
+def overlaps(a, b):
+    """Two (west, south, east, north) boxes share some area."""
+    return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
+
+
+def bounds(geometry):
+    pts = [p for r in rings(geometry) for p in r]
+    return min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)
+
+
+def level_names(catalogue, iso, levels):
+    """{level: "Admin 2 (116 units)"}, with the everyday name when the catalogue has one."""
+    known = catalogue.get("countries", {}).get(iso, {}).get("levels", {})
+    out = {}
+    for n, count in levels.items():
+        name = (known.get(str(n)) or {}).get("name")
+        out[n] = f"{name} (admin {n}, {count} units)" if name else f"Admin {n} ({count} units)"
+    return out

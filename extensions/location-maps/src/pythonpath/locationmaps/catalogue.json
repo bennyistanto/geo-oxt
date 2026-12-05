@@ -1,0 +1,8 @@
+{
+ "about": "Countries Location Maps knows of. levels: unit counts from the HDX COD-AB dataset description; name: the everyday name of a level, null when not checked against a source. on_disk lists what the bundled packs hold.",
+ "countries": {
+  "zmb": {"name": "Zambia", "dataset": "https://data.humdata.org/dataset/cod-ab-zmb",
+          "levels": {"1": {"name": null, "units": 10}, "2": {"name": null, "units": 116},
+                     "3": {"name": null, "units": 156}, "4": {"name": null, "units": 1853}}}
+ }
+}
