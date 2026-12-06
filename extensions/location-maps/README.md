@@ -1,5 +1,7 @@
 # Location Maps
 
+<img src="assets/logo-256.png" alt="Location Maps logo: spreadsheet cells turning into coloured map regions" width="112" align="right">
+
 Pick a country and an admin level, and get a map together with the table that drives it. The aim is study area
 figures and thematic maps in Calc, Writer and Impress. Location maps work in Calc and Writer; thematic maps in Calc.
 
@@ -273,6 +275,7 @@ editing a value recolours the map. Without it, the map is a fixed picture.
 | `src/Addons.xcu`, `src/Jobs.xcu`, `src/icons/` | Menu entries, toolbar buttons and their icons, and the job that runs on opening |
 | `tools/build_oxt.py` | Builds `dist/location-maps-2026.12.oxt` (7,808 kB, most of it the Indonesia packs and the world outlines). `dist/` is not in git |
 | `tools/screenshots.py` | Makes the pictures in `examples/` (`en`) and `examples/id/` (`id`) with the built extension. Windows only |
+| `tools/build_logo.py`, `assets/` | The logo (SVG, and PNG at 512, 256, 128 and 64 px), for the Extensions site and this README. Needs matplotlib and shapely |
 | `tests/test_*.py` | Tests without LibreOffice, run with pytest: packs, styles, location maps, building packs, downloads, translations |
 | `tests/calc_check.py` | Map and table check in a headless LibreOffice, without installing |
 | `tests/oxt_check.py` | Installs the `.oxt` in a temporary profile and uses it with mouse and keyboard. Windows only |
