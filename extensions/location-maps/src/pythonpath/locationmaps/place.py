@@ -2,23 +2,28 @@
 import math
 import re
 
-from .core import RADIUS, laea, rings
+from .core import RADIUS, laea, middle, rings
+from .i18n import t
 
 ASPECT = 0.75           # height / width of the map area of a location map
 DEGREE = RADIUS * math.pi / 180  # metres in a degree along a great circle
-KINDS = {"admin": "An admin area", "point": "A coordinate", "box": "A bounding box"}
+KINDS = {"admin": "chooser.admin", "point": "chooser.point", "box": "chooser.box"}  # text keys, see i18n.py
 AROUND = {"admin": (1, 1.5, 2, 3, 5), "box": (1, 1.5, 2, 3, 5), "point": (2, 5, 10, 25, 50, 100, 250, 500, 1000)}
+# Rings smaller than MIN_RING across are left out, and vertices closer than MIN_STEP to the last one kept are skipped
+# (page units, 1/100 mm). A whole-country map of Indonesia has 10,294 rings, 84% under 0.1 mm across: thinner than the
+# border lines around them, and slow to draw.
+MIN_RING, MIN_STEP = 10, 3
 STEPS = (0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 15, 30)  # grid spacing in degrees
 
 
-LOCATION = {"show": "admin", "iso": None, "level": 0, "code": None, "point": [28.2833, -15.4167], "point_label": "",
+LOCATION = {"show": "admin", "iso": None, "level": 0, "code": None, "point": [106.8451, -6.2293], "point_label": "",
             "box": [27.5, -16.0, 29.0, -15.0], "around": 2, "title": "", "scalebar": True, "north": True, "grid": True,
             "names": True, "background": "white", "markers": [], "marker_symbol": "circle", "marker_colour": "blue", "note": ""}
 PAPERS = ("white", "grey", "none")
-SYMBOLS = {"circle": "Circle", "square": "Square", "triangle": "Triangle", "diamond": "Diamond", "star": "Star",
-           "none": "Text only"}
-MARKER_COLOURS = {"blue": ("Dark blue", 0x1F4E79), "black": ("Black", 0x222222), "red": ("Red", 0xC00000),
-                  "orange": ("Orange", 0xE66101), "green": ("Green", 0x1B7837), "purple": ("Purple", 0x5E3C99)}
+SYMBOLS = {"circle": "symbol.circle", "square": "symbol.square", "triangle": "symbol.triangle", "diamond": "symbol.diamond",
+           "star": "symbol.star", "none": "symbol.none"}
+MARKER_COLOURS = {"blue": ("colour.dark_blue", 0x1F4E79), "black": ("colour.black", 0x222222), "red": ("colour.red", 0xC00000),
+                  "orange": ("colour.orange", 0xE66101), "green": ("colour.green", 0x1B7837), "purple": ("colour.purple", 0x5E3C99)}
 MOST_MARKERS = 500
 
 
@@ -35,14 +40,14 @@ def parse_markers(text):
         sep = "\t" if "\t" in line else ";" if ";" in line else ","
         parts = [x.strip() for x in line.split(sep, 2)]
         if len(parts) < 2:
-            raise ValueError(f"Marker line {n}: give latitude and longitude, separated by a comma.")
+            raise ValueError(t("markers.missing", n=n))
         try:
             lat, lon = parse_coord(parts[0], "lat"), parse_coord(parts[1], "lon")
         except ValueError as exc:
-            raise ValueError(f"Marker line {n}: {exc}") from None
+            raise ValueError(t("markers.line", n=n, error=exc)) from None
         out.append([lon, lat, parts[2] if len(parts) > 2 else ""])
     if len(out) > MOST_MARKERS:
-        raise ValueError(f"At most {MOST_MARKERS} markers.")
+        raise ValueError(t("markers.too_many", most=MOST_MARKERS))
     return out
 
 
@@ -97,8 +102,8 @@ def complete_location(params):
 def around_text(kind, z):
     """How a zoom choice reads in the dialog."""
     if kind == "point":
-        return f"{z:g} km across"
-    return "Just the area" if z == 1 else f"{z:g} times the area"
+        return t("around.point", km=f"{z:g}")
+    return t("around.just") if z == 1 else t("around.times", times=f"{z:g}")
 
 
 def parse_coord(text, axis):
@@ -106,39 +111,57 @@ def parse_coord(text, axis):
 
     Raises ValueError with a message for the dialog.
     """
-    what = {"lat": "latitude", "lon": "longitude"}[axis]
-    hemis = {"lat": {"N": 1, "S": -1}, "lon": {"E": 1, "W": -1}}[axis]
-    t = text.strip().upper().replace(",", ".")
-    if not t:
-        raise ValueError(f"Enter a {what}.")
+    text = text.strip().upper().replace(",", ".")
+    if not text:
+        raise ValueError(t(f"coord.empty.{axis}"))
     sign = 0
-    for end in (t[-1], t[0]):
-        if end in "NSEW":
-            if end not in hemis:
-                raise ValueError(f"{end} is not a direction for a {what}.")
-            sign = hemis[end]
-            t = t[:-1] if end == t[-1] else t[1:]
+    letters = sorted(directions().items(), key=lambda kv: -len(kv[0]))  # longest first: "LS" before "S"
+    for letter, (which, value) in letters:
+        if text.endswith(letter) or text.startswith(letter):
+            if which != axis:
+                raise ValueError(t(f"coord.direction.{axis}", letter=letter))
+            sign = value
+            text = text[:-len(letter)] if text.endswith(letter) else text[len(letter):]
             break
-    parts = re.sub(r"[°º'’′\"”″]", " ", t).split()
+    parts = re.sub(r"[°º'’′\"”″]", " ", text).split()
     try:
         nums = [float(p) for p in parts]
     except ValueError:
-        raise ValueError(f"The {what} is not a number of degrees.") from None
+        raise ValueError(t(f"coord.degrees.{axis}")) from None
     if not 1 <= len(nums) <= 3 or any(n < 0 for n in nums[1:]) or any(n >= 60 for n in nums[1:]):
-        raise ValueError(f"The {what} is not a number of degrees.")
+        raise ValueError(t(f"coord.degrees.{axis}"))
     if nums[0] < 0 and sign:
-        raise ValueError(f"Give the {what} either with a minus sign or with a direction, not both.")
+        raise ValueError(t(f"coord.both.{axis}"))
     value = abs(nums[0]) + sum(n / 60 ** i for i, n in enumerate(nums[1:], 1))
     value *= sign or (-1 if nums[0] < 0 or parts[0].startswith("-") else 1)
     if abs(value) > (90 if axis == "lat" else 180):
-        raise ValueError(f"A {what} lies between -{90 if axis == 'lat' else 180} and {90 if axis == 'lat' else 180}.")
+        raise ValueError(t(f"coord.range.{axis}"))
     return value
+
+
+def directions():
+    """{letters: (axis, sign)}: N, S, E and W, and the letters of the language in use, such as LU, LS, BT and BB."""
+    out = {}
+    for code in ("en", None):
+        for key, axis, sign in (("n", "lat", 1), ("s", "lat", -1), ("e", "lon", 1), ("w", "lon", -1)):
+            letter = ({"n": "N", "s": "S", "e": "E", "w": "W"}[key] if code else t(f"hemisphere.{key}")).upper()
+            out[letter] = (axis, sign)
+    return out
+
+
+def point_title(lon, lat):
+    """The title of a point without a label: 15.4167° S, 28.2833° E."""
+    return t("map.point_title", lat=f"{abs(lat):.4f}° {hemisphere(lat, 'lat')}", lon=f"{abs(lon):.4f}° {hemisphere(lon, 'lon')}")
+
+
+def hemisphere(value, axis):
+    """The letters after a coordinate in the language in use: N or S, E or W."""
+    return t(f"hemisphere.{('n' if value >= 0 else 's') if axis == 'lat' else ('e' if value >= 0 else 'w')}")
 
 
 def degrees(value, axis, step=1.0):
     """15.5, "lat" -> 15°30'S. Minutes only when the step needs them."""
-    hemi = ("N", "S") if axis == "lat" else ("E", "W")
-    h = hemi[0] if value >= 0 else hemi[1]
+    h = hemisphere(value, axis)
     v = abs(value)
     if step >= 1 or abs(v - round(v)) < 1e-9:
         return f"{round(v)}°{h}"
@@ -151,7 +174,7 @@ def degrees(value, axis, step=1.0):
 def check_box(west, south, east, north):
     """Raises ValueError for a box that is not one."""
     if not (west < east and south < north):
-        raise ValueError("West must be less than east, and south less than north.")
+        raise ValueError(t("box.order"))
 
 
 def box_ring(west, south, east, north, n=16):
@@ -180,7 +203,7 @@ def extent(kind, around, geometry=None, point=None, box=None):
         return project, 0.0, 0.0, w, w * ASPECT
     pts = [p for r in rings(geometry) for p in r] if kind == "admin" else box_ring(*box)
     lons, lats = [p[0] for p in pts], [p[1] for p in pts]
-    project = laea((min(lons) + max(lons)) / 2, (min(lats) + max(lats)) / 2)
+    project = laea(*middle(lons, lats))
     xy = [project(*p[:2]) for p in pts]
     x0, x1 = min(p[0] for p in xy), max(p[0] for p in xy)
     y0, y1 = min(p[1] for p in xy), max(p[1] for p in xy)
@@ -271,12 +294,14 @@ class View:
             xs, ys = [p[0] for p in pts], [p[1] for p in pts]
             if max(xs) < self.box[0] or min(xs) > self.box[2] or max(ys) < self.box[1] or min(ys) > self.box[3]:
                 continue
+            if max(max(xs) - min(xs), max(ys) - min(ys)) < MIN_RING:
+                continue  # an islet or hole too small to see in print
             kept = []
             for p in clip(pts, *self.box):
                 q = (round(p[0]), round(p[1]))
-                if not kept or q != kept[-1]:
+                if not kept or abs(q[0] - kept[-1][0]) > MIN_STEP or abs(q[1] - kept[-1][1]) > MIN_STEP:
                     kept.append(q)
-            if len(kept) > 2 and kept[0] == kept[-1]:
+            if len(kept) > 2 and abs(kept[0][0] - kept[-1][0]) <= MIN_STEP and abs(kept[0][1] - kept[-1][1]) <= MIN_STEP:
                 kept.pop()
             if len(kept) > 2:
                 out.append(kept)
@@ -370,5 +395,5 @@ def level_names(catalogue, iso, levels):
     out = {}
     for n, count in levels.items():
         name = (known.get(str(n)) or {}).get("name")
-        out[n] = f"{name} (admin {n}, {count} units)" if name else f"Admin {n} ({count} units)"
+        out[n] = t("location.level_named", name=name, n=n, count=count) if name else t("location.level_plain", n=n, count=count)
     return out

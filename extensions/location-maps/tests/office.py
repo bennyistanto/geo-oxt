@@ -4,6 +4,7 @@ Creating documents can make LibreOffice contact the default printer, so printer 
 """
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -37,6 +38,8 @@ def saved_colours(path):
             for m in re.finditer(r'<draw:[\w-]+ ([^>]*draw:name="(?:ZM\d|key)[^>]*)>', xml)}
 
 
+TEST_PACKS = Path(__file__).parent / "packs"  # Zambia, for the checks
+
 SETTINGS = """<?xml version="1.0" encoding="UTF-8"?>
 <oor:items xmlns:oor="http://openoffice.org/2001/registry">
 <item oor:path="/org.openoffice.Office.Update/Update"><prop oor:name="Enabled" oor:op="fuse"><value>false</value></prop></item>
@@ -44,24 +47,42 @@ SETTINGS = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
-def new_profile(folder):
-    """Prepare a profile with updates off. On Windows a test profile with them on can update the installed LibreOffice: it happened."""
+LANGUAGE = ('<item oor:path="/org.openoffice.Office.Linguistic/General"><prop oor:name="UILocale" oor:op="fuse">'
+            '<value>{}</value></prop></item>\n')
+
+
+def new_profile(folder, language=None):
+    """Prepare a profile with updates off. On Windows a test profile with them on can update the installed LibreOffice: it happened.
+
+    language: a user interface language such as "id", as chosen in Tools > Options > Language Settings > Languages.
+    """
     user = Path(folder) / "user"
     user.mkdir(parents=True)
-    (user / "registrymodifications.xcu").write_text(SETTINGS, encoding="utf8")
+    settings = SETTINGS.replace("</oor:items>", LANGUAGE.format(language) + "</oor:items>") if language else SETTINGS
+    (user / "registrymodifications.xcu").write_text(settings, encoding="utf8")
+    # Zambia, which the checks are written around, goes where downloaded countries go. The extension ships Indonesia.
+    added = user / "locationmaps" / "packs"
+    added.mkdir(parents=True)
+    for pack in TEST_PACKS.glob("*.geojson.gz"):
+        shutil.copy2(pack, added / pack.name)
     return f"-env:UserInstallation={Path(folder).as_uri()}"
 
 
 @contextmanager
-def office(oxt=None, desktop=None):
-    """oxt: an extension to install into the private profile first. desktop: a HiddenDesktop for real windows, else headless."""
+def office(oxt=None, desktop=None, language=None):
+    """oxt: an extension to install into the private profile first. desktop: a HiddenDesktop for real windows, else headless.
+    language: the user interface language of the profile, such as "id"."""
     exe = Path(sys.executable).with_name("soffice.exe" if sys.platform == "win32" else "soffice")
     pipe = f"locationmaps{os.getpid()}"
     # LibreOffice's python.exe sets PYTHONHOME and similar. Remove them, so LibreOffice starts as it does for a user.
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("PYTHON", "UNO_", "URE_"))}
     env.update(SAL_DISABLE_PRINTERLIST="1", SAL_DISABLE_DEFAULTPRINTER="1")
+    keep = os.environ.get("LOCATIONMAPS_PROFILE")  # a folder to keep the profile in, to read crash dumps afterwards
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-        profile = new_profile(tmp)
+        if keep:
+            shutil.rmtree(keep, ignore_errors=True)
+            tmp = keep
+        profile = new_profile(tmp, language)
         if oxt:
             unopkg = exe.with_name("unopkg.com" if sys.platform == "win32" else "unopkg")
             r = subprocess.run([str(unopkg), "add", "--suppress-license", profile, str(oxt)], env=env, capture_output=True, text=True, timeout=180)

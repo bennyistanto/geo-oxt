@@ -1,20 +1,33 @@
-# Try Location Maps
+# How to use Location Maps
 
-A short guide for hands-on testing. Version 2026.12, Zambia only (adm1 to adm3).
+English | [Bahasa Indonesia](HOWTO.id.md)
+
+Location Maps puts maps of countries and their admin areas into LibreOffice Calc and Writer: location maps that show
+where a place is, and thematic maps coloured from a table. This guide covers installing it, making and changing maps,
+downloading countries, what it cannot do yet, and removing it. Version 2026.12.
 
 Tested with LibreOffice 26.2.4.1 on Windows. Version 26.2 or later is required, because nothing older has been tried.
+
+**Countries.** Indonesia comes with the extension. Every other country is downloaded the first time you choose it,
+after you agree (see [Download a country](#download-a-country)). [COUNTRIES.md](COUNTRIES.md) lists them all.
 
 ## Install or update
 
 1. Save your work in LibreOffice.
 2. Open Calc, then **Tools > Extensions**, and press **Add**.
-3. Choose `extensions/location-maps/dist/location-maps-2026.12.oxt`. If the file is missing, run
-   `python extensions/location-maps/tools/build_oxt.py` first.
+3. Choose `location-maps-2026.12.oxt`. Until it is published for download, build it from the repository with
+   `python extensions/location-maps/tools/build_oxt.py`; it is written to `extensions/location-maps/dist/`.
 4. If an older version is installed, LibreOffice asks whether to replace it. Say yes.
 5. Restart LibreOffice when it asks.
 
-It adds two buttons next to **Insert Chart** on the standard toolbar, and two entries in the **Insert** menu. It works
-only in Calc and does not use the internet.
+It adds two buttons next to **Insert Chart** on the standard toolbar, and two entries in the **Insert** menu, in Calc and
+in Writer. It uses the internet only to download a country's boundaries, and only after asking.
+
+| In | Location maps | Thematic maps |
+|---|---|---|
+| Calc | On the current sheet, at the selected cell | On a new sheet with their table |
+| Writer | In the text at the cursor, like a large character, shrunk to fit the text width | Not available: they need a table |
+| Impress, Draw | Not yet: LibreOffice 26.2.4.1 crashes there on closing (see Known limits) | Not available |
 
 ## Insert a map
 
@@ -25,7 +38,10 @@ Choose **Insert > Location Map...**, or the map button next to Insert Chart. It 
 ### A location map: an admin area, a coordinate or a box
 
 Shows where something is: the place in red, its neighbours, a grid of degrees, a title, a north arrow and a scale bar.
-It is drawn on the current sheet, at the selected cell. It has no table and does not change by itself.
+In Calc it is drawn on the current sheet, at the selected cell. In Writer it goes in the text where the cursor is, and
+moves with the text. It has no table and does not change by itself.
+
+![A location map in a Writer page, between two lines of text](examples/location_writer.png)
 
 | Show | You give | The map shows |
 |---|---|---|
@@ -61,7 +77,21 @@ To zoom in or out, or change anything else later, open the settings in the same 
 | ![Chibombo](examples/location_admin.png) | ![Lusaka](examples/location_point.png) | ![Box](examples/location_box.png) |
 
 Context lines follow the width of the map: provinces above 400 km, districts from 100 to 400 km, the third level below
-100 km. Outside Zambia the map is grey, because there are no other countries in the extension yet.
+100 km. Outside the countries on this computer the map is grey. Under a point or box map, a note names the countries
+there that can be downloaded, and **Download...** fetches them.
+
+## Download a country
+
+Countries that are not on your computer yet show in the country lists with their size, for example
+"Kenya (download 0.3 MB)".
+
+1. Choose the country and press **Insert**, or press **Download...**.
+2. A question names the country, the size, and the folder the files are saved in. **Yes** downloads them; **No** changes
+   nothing.
+3. After **Insert**, the map is made as soon as the download is done.
+
+Each file is checked before it is kept, so a broken download leaves nothing behind. Downloaded countries stay on your
+computer and work offline from then on. To remove them, delete that folder; the download question shows where it is.
 
 ### A thematic map from a table
 
@@ -152,7 +182,10 @@ The values in this picture are each district's share of its province's area, cal
 Several columns can be mapped one after the other. Each map shows one column. For two maps of the same area side by side,
 insert a second map.
 
-## What to try
+## Things to try
+
+A checklist for trying every part, and for testers.
+
 
 | Try | You should see |
 |---|---|
@@ -171,10 +204,36 @@ insert a second map.
 | A location map, made smaller, then a larger extent | It keeps its new size and place |
 | Markers, then a larger or smaller extent | The markers stay on their places |
 | A marker line with a typing mistake | OK is greyed out, and the message names the line |
+| Writer: type a line, insert a location map, type on | The map sits in the text and moves with it |
+| Writer: right-click the map, or select it and use Insert > Location Map Settings | The settings open, and OK redraws it in place |
+| Writer: Insert > Location Map | "A thematic map" is greyed out and says it needs Calc |
+| An admin area in a country marked "(download ... MB)", then Insert | A question names the country, the size and the folder. No downloads nothing; Yes downloads, then inserts the map |
+| The same in the thematic map window | The same question, then a new sheet with the table and map |
+| Download... with no internet connection | A message says the boundaries could not be downloaded, with the reason. No half-written file is left behind |
+| A point or box map over a border | The note names the neighbours not on this computer; Download... offers them |
+| LibreOffice in Indonesian, or `LOCATIONMAPS_LANGUAGE=id` (see [translations/README.md](translations/README.md)) | Windows, legend, credit and grid letters in Indonesian; `6 12 LS` and `106.8 BT` are understood |
 
 ## Known limits
 
-- Zambia is the only country. A location map elsewhere shows only the grid.
+- 306 countries and territories. 92 of them, mostly small islands and territories, have the outline only, because
+  FieldMaps has no admin areas below the country for them. 12 are left out for now: Canada, Ethiopia, Sudan, Somalia,
+  Tanzania and six more because their borders do not meet closely enough after simplifying, and Antarctica
+  ([COUNTRIES.md](COUNTRIES.md#left-out)). A location map there shows only the grid.
+- Boundaries are simplified for a map of the whole country. On a map of one small area, borders are coarse: in
+  Indonesia, a kecamatan's area can change by up to 78%. Rocks and islets smaller than the simplification can be dropped.
+- Downloads come from a GitHub Release that is not published yet. Until it is, a download shows an error message.
+  Downloading from the real release has not been tested.
+- Downloaded countries stay on the computer. To remove them, delete `locationmaps/packs` in the LibreOffice user profile.
+- Languages: English and Bahasa Indonesia. Names of admin levels (Province, District) and number separators stay English.
+  The texts on a map are in the language in use when it was last drawn.
+- No menus in Impress and Draw yet. LibreOffice 26.2.4.1 crashes when a Draw or Impress document is closed after a script
+  has given text to its shapes, with or without this extension
+  ([tdf#174787](https://bugs.documentfoundation.org/show_bug.cgi?id=174787)).
+- In the automated checks, closing a Writer document after a long sequence (insert, settings, undo, redo, save, open
+  again, with a dozen windows open) crashed LibreOffice in 2 of 3 runs, at the same place as the Draw crash. Inserting a
+  map and closing the document was clean in 9 of 9 runs. Please note it if it happens to you.
+- In Writer, a map wider than the text area is shrunk to fit when inserted. Change its anchor or wrap as for any picture:
+  settings keep them.
 - The red box of a location map cannot be dragged yet. Change its edges in the settings.
 - Text and shapes drawn by hand on top of a location map (Insert > Text Box, Insert > Shape) are not part of it: they do
   not move with it, and do not follow a new extent. Use markers and the note for anything tied to a place.
@@ -197,4 +256,8 @@ insert a second map.
 ## Credits
 
 This product includes color specifications and designs developed by Cynthia Brewer (http://colorbrewer.org/).
-Boundaries: Disaster Management and Mitigation Unit (DMMU) Zambia via OCHA HDX, CC BY-IGO.
+Boundaries: [FieldMaps](https://fieldmaps.io/data) edge-matched humanitarian boundaries, with data from UN CODs,
+geoBoundaries, the U.S. Department of State and OpenStreetMap, under the
+[Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The boundary files are simplified
+from that data and stay under the same licence. Each map's credit line names the agency behind its country, as does
+[COUNTRIES.md](COUNTRIES.md). Indonesia: Badan Pusat Statistik (BPS - Statistics Indonesia), through the UN COD.

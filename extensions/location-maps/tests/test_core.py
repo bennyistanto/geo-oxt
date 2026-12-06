@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src" / "pythonpath"))
 from locationmaps import core  # noqa: E402
 
-PACK = ROOT / "packs" / "zmb_adm2.geojson.gz"
+PACK = ROOT / "tests" / "packs" / "zmb_adm2.geojson.gz"  # Zambia: test data, not shipped
 
 
 def test_projection_matches_proj():
@@ -56,7 +56,7 @@ def test_label_spot_inside_every_unit(level):
 
     Units thinner than a line of 6 pt text on a whole-country map have no room (2 of 116 at adm2, 22 of 156 at adm3).
     """
-    feats = core.load_pack(ROOT / "packs" / f"zmb_adm{level}.geojson.gz")["features"]
+    feats = core.load_pack(PACK.parent / f"zmb_adm{level}.geojson.gz")["features"]
     frame = core.Frame([f["geometry"] for f in feats], 0, 0, 16000, 16000)
     high, none = 6 * 35.28 * 1.2, 0
     for f in feats:
@@ -76,3 +76,15 @@ def test_label_spot_prefers_wide_part():
     holed = [[(0, 0), (100, 0), (100, 100), (0, 100)], [(40, 40), (60, 40), (60, 60), (40, 60)]]
     x, y, room = core.label_spot(holed, 10)
     assert room == 100 and not 35 <= y <= 65
+
+
+def test_pack_names_with_longer_keys():
+    assert core.pack_name("zmb_adm2.geojson.gz") == ("zmb", 2)
+    assert core.pack_name(Path("x") / "esp_2_adm1.geojson.gz") == ("esp_2", 1)
+
+
+def test_middle_across_the_180th_meridian():
+    assert core.middle([20, 30], [-10, -20]) == (25, -15)
+    lon, lat = core.middle([177.0, 179.9, -179.9, -178.0], [-16, -19, -16, -17])  # Fiji
+    assert abs(abs(lon) - 179.5) < 0.01 and lat == -17.5
+    assert core.middle([-170, 170], [0, 0])[0] in (180, -180)

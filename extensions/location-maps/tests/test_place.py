@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src" / "pythonpath"))
 from locationmaps import core, place  # noqa: E402
 
-PACKS = ROOT / "packs"
+PACKS = ROOT / "tests" / "packs"  # Zambia: test data, not shipped
 
 
 @pytest.mark.parametrize("text, axis, want", [
@@ -91,6 +91,16 @@ def test_rings_outside_the_view_are_dropped():
     pts = [p for ring in r for p in ring]
     assert pts and all(0 <= x <= v.width and 0 <= y <= v.height for x, y in pts)
 
+
+
+def test_rings_too_small_to_see_are_dropped_and_thinned():
+    v = _view("point", 1000, point=(28.2833, -15.4167))  # about 0.012 mm a kilometre: a 100 m islet is far below 0.1 mm
+    islet = {"type": "Polygon", "coordinates": [place.box_ring(28.0, -15.0, 28.001, -14.999)]}
+    assert v.rings(islet) == []
+    big = {"type": "Polygon", "coordinates": [place.box_ring(27, -16, 29, -14, n=2000)]}
+    ring = v.rings(big)[0]
+    steps = [max(abs(a[0] - b[0]), abs(a[1] - b[1])) for a, b in zip(ring, ring[1:])]
+    assert len(ring) < 4 * 2000 / 2 and min(steps) > place.MIN_STEP  # edges divided every 0.02 mm or so
 
 def test_grid_lines_are_round_and_inside():
     v = _view("point", 250, point=(28.2833, -15.4167))

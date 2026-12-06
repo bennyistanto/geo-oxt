@@ -9,20 +9,20 @@ from com.sun.star.awt import XActionListener, XItemListener, XTextListener
 from com.sun.star.beans import PropertyValue
 
 from . import style as st
+from .i18n import t
 
-HUES = {"all": "All", "single": "Single hue", "multi": "Multi-hue"}
-NODATA = {"hatch": "Hatched", "grey": "Grey", "white": "White"}
-PAPER = {"white": "White", "grey": "Light grey", "none": "None (transparent)"}
+# Texts are keys of translations/en.md (see i18n.py)
+HUES = {k: f"hue.{k}" for k in ("all", "single", "multi")}
+NODATA = {k: f"nodata.{k}" for k in ("hatch", "grey", "white")}
+PAPER = {k: f"paper.{k}" for k in ("white", "grey", "none")}
 CUSTOM = -1
 ROWS = max(st.MOST.values()) + 1
-FIELDS = (  # name, label, control. The order is the order of choosing.
-    ("symbology", "Symbology", "ListBox"), ("column", "Data column", "ListBox"), ("divide", "Divide by", "ListBox"),
-    ("per", "Per", "ListBox"), ("colour", "Fill colour", "ListBox"),
-    ("scheme", "Colour scheme", "ListBox"), ("method", "Method", "ListBox"), ("classes", "Classes", "ListBox"),
-    ("limits", "Limits", "Edit"), ("middle", "Middle value", "Edit"), ("hue", "Hues", "ListBox"), ("palette", "Colour ramp", "ListBox"),
-    ("safe", "", "CheckBox"), ("reverse", "", "CheckBox"), ("nodata", "Units without data", "ListBox"), ("background", "Background", "ListBox"),
-    ("labels", "Labels", "ListBox"), ("label_size", "Label size", "ListBox"), ("label_fit", "", "CheckBox"),
-    ("title", "Title", "Edit"), ("scalebar", "", "CheckBox"), ("north", "", "CheckBox"))
+FIELDS = (  # name, control. The order is the order of choosing. Each has the text settings.<name>
+    ("symbology", "ListBox"), ("column", "ListBox"), ("divide", "ListBox"), ("per", "ListBox"), ("colour", "ListBox"),
+    ("scheme", "ListBox"), ("method", "ListBox"), ("classes", "ListBox"), ("limits", "Edit"), ("middle", "Edit"),
+    ("hue", "ListBox"), ("palette", "ListBox"), ("safe", "CheckBox"), ("reverse", "CheckBox"), ("nodata", "ListBox"),
+    ("background", "ListBox"), ("labels", "ListBox"), ("label_size", "ListBox"), ("label_fit", "CheckBox"),
+    ("title", "Edit"), ("scalebar", "CheckBox"), ("north", "CheckBox"))
 GAP_AFTER = ("per", "colour", "middle", "reverse", "background", "label_fit")  # small gaps between the groups of choices
 
 
@@ -61,34 +61,32 @@ class SettingsDialog(unohelper.Base, XItemListener, XTextListener, XActionListen
         self.style["column"], self.style["column_index"] = dict(columns).get(current), current
         self.applied, self.valid, self.busy, self.lists = dict(self.style), True, True, {}
         self.fills = dict(st.FILLS)
+        self.fills = {c: t(name) for c, name in self.fills.items()}
         if self.style["colour"] not in self.fills:
             self.fills[self.style["colour"]] = f"#{self.style['colour']:06X}"
         new = ctx.ServiceManager.createInstanceWithContext
         model = self.model = new("com.sun.star.awt.UnoControlDialogModel", ctx)
         model.Title, model.Width, model.Height = title, 336, 282
         y = 8
-        for i, (name, label, kind) in enumerate(FIELDS):
+        for i, (name, kind) in enumerate(FIELDS):
             extra = {"Dropdown": True, "LineCount": 16} if kind == "ListBox" else {}
             if kind == "CheckBox":
-                extra = {"Label": {"safe": "Only colour-blind safe ramps", "reverse": "Invert colour ramp",
-                                   "label_fit": "Hide labels that do not fit inside their unit", "scalebar": "Scale bar",
-                                   "north": "North arrow"}[name]}
-            if label:
-                add_control(model, "FixedText", f"{name}_label", 8, y + 2, 66, 10, Label=label)
+                extra = {"Label": t(f"settings.{name}")}
+            else:
+                add_control(model, "FixedText", f"{name}_label", 8, y + 2, 66, 10, Label=t(f"settings.{name}"))
             add_control(model, kind, name, 76, y, 124, 13, TabIndex=i, **extra)
             y += 14 if kind == "CheckBox" else 17
             if name in GAP_AFTER:
                 y += 4
-        model.getByName("limits").HelpText = "Separate with semicolons, for example 10; 50; 100"
-        model.getByName("middle").HelpText = "Values below and above it get different colours"
-        model.getByName("title").HelpText = "Leave empty to use the column header, and the title follows the header"
-        model.getByName("divide").HelpText = "For example the area column for a density, or a population column you add for a rate"
-        add_control(model, "FixedText", "preview_label", 212, 10, 116, 10, Label="Legend and number of units")
+        for name in ("limits", "middle", "title", "divide"):
+            model.getByName(name).HelpText = t(f"settings.help.{name}")
+        add_control(model, "FixedText", "preview_label", 212, 10, 116, 10, Label=t("settings.legend"))
         for i in range(ROWS):
             add_control(model, "FixedText", f"box{i}", 212, 24 + 13 * i, 14, 10, Border=2, BorderColor=0x9A9A9A)
             add_control(model, "FixedText", f"row{i}", 230, 25 + 13 * i, 98, 10)
         add_control(model, "FixedText", "note", 8, y + 4, 320, 10)
-        for i, (name, label, x) in enumerate((("ok", "OK", 168), ("cancel", "Cancel", 222), ("apply", "Apply", 276))):
+        for i, (name, x) in enumerate((("ok", 168), ("cancel", 222), ("apply", 276))):
+            label = t(f"button.{name}")
             extra = {"PushButtonType": 2} if name == "cancel" else {"DefaultButton": name == "ok"}
             add_control(model, "Button", name, x, y + 20, 50, 14, Label=label, TabIndex=30 + i, **extra)
         model.Height = y + 42
@@ -97,12 +95,12 @@ class SettingsDialog(unohelper.Base, XItemListener, XTextListener, XActionListen
         self.dialog.createPeer(new("com.sun.star.awt.Toolkit", ctx), None)  # before filling the lists, or they look empty
         self.get = self.dialog.getControl
         s = self.style
-        self._fill("column", [i for i, _ in columns], [h or f"(column {i + 1}, no header)" for i, h in columns], current)
+        self._fill("column", [i for i, _ in columns], [h or t("settings.no_header", n=i + 1) for i, h in columns], current)
         s["divide_index"] = self._divisor(s)
         s["divide"] = dict(columns).get(s["divide_index"])
         for name, options in (("symbology", st.SYMBOLOGY), ("hue", HUES), ("nodata", NODATA), ("background", PAPER), ("labels", st.LABELS)):
-            self._fill(name, list(options), list(options.values()), s.get(name, "all"))
-        self._fill("label_size", list(st.LABEL_SIZES), [f"{n} pt" for n in st.LABEL_SIZES], s["label_size"])
+            self._fill(name, list(options), [t(v) for v in options.values()], s.get(name, "all"))
+        self._fill("label_size", list(st.LABEL_SIZES), [t("settings.points", n=n) for n in st.LABEL_SIZES], s["label_size"])
         self._fill("per", list(st.PER), [f"{n:,}" for n in st.PER], s["per"])
         self.get("label_fit").setState(int(s["label_fit"]))
         self.get("title").setText(s["title"])
@@ -113,7 +111,7 @@ class SettingsDialog(unohelper.Base, XItemListener, XTextListener, XActionListen
         self.get("middle").setText(f"{s['middle']:.10g}")
         self.get("limits").setText("; ".join(f"{x:.10g}" for x in s["limits"]))
         self._update(initial=True)
-        for name, _, kind in FIELDS:
+        for name, kind in FIELDS:
             if kind == "Edit":
                 self.get(name).addTextListener(self)
             else:
@@ -148,7 +146,7 @@ class SettingsDialog(unohelper.Base, XItemListener, XTextListener, XActionListen
 
     def _fill_colours(self):
         keys = list(self.fills) + [CUSTOM]
-        self._fill("colour", keys, list(self.fills.values()) + ["Other colour..."], self.style["colour"],
+        self._fill("colour", keys, list(self.fills.values()) + [t("settings.other_colour")], self.style["colour"],
                    [swatch([c], 24) for c in self.fills] + [swatch([0xFFFFFF, 0xFFFFFF], 24)])
 
     def _pick_colour(self):
@@ -184,15 +182,15 @@ class SettingsDialog(unohelper.Base, XItemListener, XTextListener, XActionListen
             try:
                 s["middle"] = float(self.get("middle").getText().replace(",", "."))
             except ValueError:
-                raise ValueError("The middle value is not a number.") from None
+                raise ValueError(t("settings.error.middle")) from None
         if s["symbology"] == "graduated" and s["method"] == "manual":
             try:
                 s["limits"] = st.parse_limits(self.get("limits").getText())
             except ValueError:
-                raise ValueError("Limits must be numbers, separated with semicolons.") from None
+                raise ValueError(t("settings.error.limits")) from None
             most = st.MOST[s["scheme"]] - 1
             if not 1 <= len(s["limits"]) <= most:
-                raise ValueError(f"Enter 1 to {most} limits.")
+                raise ValueError(t("settings.error.limit_count", most=most))
         return s
 
     def _update(self, initial=False):
@@ -208,7 +206,7 @@ class SettingsDialog(unohelper.Base, XItemListener, XTextListener, XActionListen
                 s["scheme"] = "qual" if s["symbology"] == "unique" else "seq" if s["scheme"] == "qual" else s["scheme"]
             if s["divide_index"] != old["divide_index"] and s["divide"]:  # a likely "per" for a new divisor
                 low = s["divide"].lower()
-                s["per"] = 100000 if "pop" in low else 1 if "km" in low or "area" in low else s["per"]
+                s["per"] = 100000 if "pop" in low or "penduduk" in low else 1 if any(w in low for w in ("km", "area", "luas")) else s["per"]
             if s["scheme"] != old["scheme"]:
                 s["palette"] = st.FIRST[s["scheme"]]
                 s["classes"] = min(s["classes"], st.MOST[s["scheme"]])
@@ -218,10 +216,10 @@ class SettingsDialog(unohelper.Base, XItemListener, XTextListener, XActionListen
         graduated, manual = kind == "graduated", s["method"] == "manual"
         schemes = {k: v for k, v in st.SCHEMES.items() if k != "qual" or kind != "graduated"}
         self._fill("divide", [None] + [i for i, _ in self.columns],
-                   ["None"] + [h or f"(column {i + 1}, no header)" for i, h in self.columns], s["divide_index"])
+                   [t("settings.divide_none")] + [h or t("settings.no_header", n=i + 1) for i, h in self.columns], s["divide_index"])
         self._fill("per", list(st.PER), [f"{n:,}" for n in st.PER], s["per"])
-        self._fill("scheme", list(schemes), list(schemes.values()), scheme)
-        self._fill("method", list(st.METHODS), list(st.METHODS.values()), s["method"])
+        self._fill("scheme", list(schemes), [t(v) for v in schemes.values()], scheme)
+        self._fill("method", list(st.METHODS), [t(v) for v in st.METHODS.values()], s["method"])
         sizes = list(range(3, st.MOST[scheme] + 1))
         self._fill("classes", sizes, [str(n) for n in sizes], s["classes"])
         self._fill_colours()
@@ -230,7 +228,7 @@ class SettingsDialog(unohelper.Base, XItemListener, XTextListener, XActionListen
         fitting, note = st.palettes(scheme, size, hue, safe), ""
         if not fitting:
             fitting = st.palettes(scheme, size)
-            note = "No ramp matches these filters, so all are shown."
+            note = t("settings.note.no_ramp")
         if s["palette"] not in fitting:
             s["palette"] = st.FIRST[scheme] if st.FIRST[scheme] in fitting else fitting[0]
         shown = st.slots(s) if graduated and not manual else 5
@@ -250,10 +248,10 @@ class SettingsDialog(unohelper.Base, XItemListener, XTextListener, XActionListen
             if self.model.hasByName(f"{name}_label"):
                 self.get(f"{name}_label").setEnable(on)
         if kind == "single":
-            rows = [(s["colour"], "every unit", len(cells))]
+            rows = [(s["colour"], t("settings.every_unit"), len(cells))]
         else:
             rows = list(zip(scheme_now.colours, scheme_now.labels, scheme_now.counts))
-            rows += [(None, "no data", scheme_now.missing)] if scheme_now.missing else []
+            rows += [(None, t("legend.no_data"), scheme_now.missing)] if scheme_now.missing else []
         blank = {"hatch": 0xE4E4E4, "grey": 0xD0D0D0, "white": 0xFFFFFF}[s["nodata"]]
         for i in range(ROWS):
             on = i < len(rows)
@@ -263,13 +261,13 @@ class SettingsDialog(unohelper.Base, XItemListener, XTextListener, XActionListen
                 self.model.getByName(f"box{i}").BackgroundColor = blank if rows[i][0] is None else rows[i][0]
                 self.get(f"row{i}").setText(f"{rows[i][1]}  ({rows[i][2]})")
         if kind != "single" and not scheme_now.labels:
-            note = "This column has no numbers. For text, choose Unique values." if graduated else "This column is empty."
+            note = t("settings.note.no_numbers") if graduated else t("settings.note.empty")
         elif graduated and s["method"] not in ("manual", "headtail") and len(scheme_now.labels) < s["classes"]:
-            note = f"Equal values stay together, so there are only {len(scheme_now.labels)} classes."
+            note = t("settings.note.fewer_classes", n=len(scheme_now.labels))
         elif kind == "single":
-            note = "Single symbol shows no legend."
+            note = t("settings.note.single")
         elif graduated and s["divide_index"] is None and not note and st.counts_like(cells):
-            note = "These look like counts. Dividing by area or population compares units of different size fairly."
+            note = t("settings.note.counts")
         self._valid(True, note)
 
     def _valid(self, ok, note):

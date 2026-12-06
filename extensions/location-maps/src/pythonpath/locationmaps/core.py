@@ -26,6 +26,13 @@ def pack_path(packs, iso, level):
     raise FileNotFoundError(f"no boundaries for {iso.upper()} adm{level}")
 
 
+def pack_name(path):
+    """(key, level) of a pack file: zmb_adm2.geojson.gz gives ("zmb", 2), esp_2_adm1.geojson.gz gives ("esp_2", 1)."""
+    stem = Path(path).name[:-len(".geojson.gz")]
+    key, level = stem.rsplit("_adm", 1)
+    return key, int(level)
+
+
 def pack(packs, iso, level):
     return load_pack(pack_path(packs, iso, level))
 
@@ -43,7 +50,7 @@ def countries(packs):
     out, seen = {}, set()
     paths = [p for f in folders(packs) if f.is_dir() for p in sorted(f.glob("*_adm[0-9].geojson.gz"))]
     for path in paths:
-        iso, level = path.name[:3], int(path.name[7])
+        iso, level = pack_name(path)
         if (iso, level) in seen:
             continue
         seen.add((iso, level))
@@ -62,6 +69,19 @@ def rings(geometry):
     """All rings of a Polygon or MultiPolygon. Holes are separate rings, filled by the even-odd rule."""
     polys = [geometry["coordinates"]] if geometry["type"] == "Polygon" else geometry["coordinates"]
     return [ring for poly in polys for ring in poly]
+
+
+def middle(lons, lats):
+    """(lon, lat) in the middle of points. Points on both sides of the 180th meridian (Fiji, Kiribati, Russia's east)
+    lie close together when measured from 0 to 360, so their middle is found there, not near longitude 0."""
+    w, e = min(lons), max(lons)
+    lat = (min(lats) + max(lats)) / 2
+    if e - w > 180:
+        east = [x % 360 for x in lons]
+        if max(east) - min(east) < e - w:
+            m = (min(east) + max(east)) / 2 % 360
+            return (m - 360 if m > 180 else m), lat
+    return (w + e) / 2, lat
 
 
 def laea(lon0, lat0):
@@ -85,7 +105,7 @@ class Frame:
     def __init__(self, geometries, x, y, width, height):
         pts = [p for g in geometries for r in rings(g) for p in r]
         lons, lats = [p[0] for p in pts], [p[1] for p in pts]
-        self.project = laea((min(lons) + max(lons)) / 2, (min(lats) + max(lats)) / 2)
+        self.project = laea(*middle(lons, lats))
         xy = [self.project(*p[:2]) for p in pts]
         self.x0, self.y1 = min(p[0] for p in xy), max(p[1] for p in xy)
         w, h = max(p[0] for p in xy) - self.x0, self.y1 - min(p[1] for p in xy)

@@ -1,4 +1,5 @@
-"""Draws the map and its table in a Calc sheet, and keeps them linked."""
+"""Draws maps. Thematic maps go in a Calc sheet beside their table and stay linked to it; location maps can go in Calc,
+Writer, Draw and Impress."""
 import json
 import math
 
@@ -6,7 +7,7 @@ import uno
 import unohelper
 from com.sun.star.awt import Point, Size
 from com.sun.star.beans import PropertyAttribute
-from com.sun.star.document import XUndoManagerListener
+from com.sun.star.document import XUndoAction, XUndoManagerListener
 from com.sun.star.drawing import Hatch
 from com.sun.star.drawing.FillStyle import HATCH, SOLID
 from com.sun.star.drawing.FillStyle import NONE as NO_FILL
@@ -16,6 +17,7 @@ from com.sun.star.uno import Exception as UnoException
 from com.sun.star.util import XModifyListener
 
 from . import core, place
+from .i18n import t
 from .style import Scheme, complete, divided, per_title, short, slots
 
 PREFIX = "LocationMap_"
@@ -26,11 +28,40 @@ PAPER = {"white": 0xFFFFFF, "grey": 0xF2F2F2, "none": None}
 MARGIN = 400
 EXTRA_COLUMNS = 60  # columns beside the table that can be mapped
 POINT = 35.28  # 1/100 mm in a typographic point
+CALC = "com.sun.star.sheet.SpreadsheetDocument"
+WRITER = "com.sun.star.text.TextDocument"
+DRAWING = "com.sun.star.drawing.GenericDrawingDocument"  # Draw and Impress
+APPS = (CALC, WRITER, DRAWING)
+
+
+def app(doc):
+    """CALC, WRITER or DRAWING, or None for a document maps cannot go in."""
+    return next((a for a in APPS if doc is not None and doc.supportsService(a)), None)
+
+
+def draw_pages(doc):
+    """Every draw page of a document: one per sheet in Calc, one in Writer, one per page or slide in Draw and Impress."""
+    kind = app(doc)
+    if kind == CALC:
+        return [doc.Sheets.getByIndex(i).DrawPage for i in range(doc.Sheets.Count)]
+    if kind == WRITER:
+        return [doc.DrawPage]
+    return [doc.DrawPages.getByIndex(i) for i in range(doc.DrawPages.Count)]
+
+
+def current_page(doc):
+    """The draw page the user is looking at."""
+    kind, view = app(doc), doc.CurrentController
+    if kind == CALC:
+        return view.ActiveSheet.DrawPage
+    if kind == WRITER:
+        return doc.DrawPage
+    return view.CurrentPage
 
 
 def _shape(doc, page, kind, x, y, w, h):
     s = doc.createInstance(f"com.sun.star.drawing.{kind}")
-    page.add(s)
+    _add(doc, page, s)
     s.setPosition(Point(int(x), int(y)))
     s.setSize(Size(int(w), int(h)))
     return s
@@ -43,7 +74,7 @@ def _text(doc, page, text, x, y, w, size, bold=False):
     s.String = text
     s.CharHeight = size
     s.CharColor = INK
-    s.CharFontName = doc.StyleFamilies.getByName("CellStyles").getByName("Default").CharFontName
+    s.CharFontName = _font(doc)
     if bold:
         s.CharWeight = 150.0
     return s
@@ -61,8 +92,23 @@ def _label(doc, page, x, y, size):
     return s
 
 
+FONTS = {CALC: ("CellStyles", "Default"), WRITER: ("ParagraphStyles", "Standard"), DRAWING: ("graphics", "standard")}
+
+
 def _font(doc):
-    return doc.StyleFamilies.getByName("CellStyles").getByName("Default").CharFontName
+    """The font of the document's default style, so maps look like the rest of the document."""
+    try:
+        family, name = FONTS[app(doc)]
+        return doc.StyleFamilies.getByName(family).getByName(name).CharFontName
+    except Exception:
+        return "Liberation Sans"
+
+
+def _add(doc, page, shape):
+    """Put a shape on a page. Writer anchors new shapes as characters, and those cannot be grouped, so anchor to a paragraph."""
+    if doc.supportsService(WRITER):
+        shape.AnchorType = uno.Enum("com.sun.star.text.TextContentAnchorType", "AT_PARAGRAPH")
+    page.add(shape)
 
 
 def _relabel(shape, text, size, font):
@@ -77,14 +123,14 @@ def _relabel(shape, text, size, font):
 
 def _polygon(doc, page, rings, kind="PolyPolygonShape"):
     s = doc.createInstance(f"com.sun.star.drawing.{kind}")
-    page.add(s)
+    _add(doc, page, s)
     s.PolyPolygon = tuple(tuple(Point(round(p[0]), round(p[1])) for p in r) for r in rings)
     return s
 
 
 def _north(doc, page, x, y, add):
     """A north arrow 500 wide and 1000 high, its top left corner at (x, y)."""
-    n = add(_text(doc, page, "N", x, y, 500, 9, bold=True), "north:n")
+    n = add(_text(doc, page, t("map.north"), x, y, 500, 9, bold=True), "north:n")
     n.ParaAdjust = uno.Enum("com.sun.star.style.ParagraphAdjust", "CENTER")
     tip, notch = (x + 250, y + 400), (x + 250, y + 840)
     for key, ring, colour in (("north:l", [tip, (x + 40, y + 1000), notch], INK), ("north:r", [tip, notch, (x + 460, y + 1000)], 0xFFFFFF)):
@@ -105,7 +151,7 @@ def _paint(shape, colour, nodata="hatch"):
 
 def _table(sheet, feats, level, header):
     feats = sorted(feats, key=lambda f: f["properties"]["code"])
-    heads = ["Code", "Name"] + ([f"adm{level - 1} name"] if level > 1 else []) + ["Area (km²)", header]
+    heads = [t("table.code"), t("table.name")] + ([t("table.parent", n=level - 1)] if level > 1 else []) + [t("table.area"), header]
     rows = []
     for f in feats:
         p = f["properties"]
@@ -137,15 +183,17 @@ def _name_shapes(doc, names, group, caption):
 
 def _new_name(doc):
     saved = doc.DocumentProperties.UserDefinedProperties
-    used = set(doc.NamedRanges.ElementNames) | {p.Name for p in saved.PropertySetInfo.Properties}
+    ranges = doc.NamedRanges.ElementNames if app(doc) == CALC else ()
+    used = set(ranges) | {p.Name for p in saved.PropertySetInfo.Properties}
     return next(f"{PREFIX}{i}" for i in range(1, 1000) if f"{PREFIX}{i}" not in used)
 
 
-def insert_map(ctx, doc, sheet, packs, iso, level, header="Value", area=None, style=None):
+def insert_map(ctx, doc, sheet, packs, iso, level, header=None, area=None, style=None):
     """Fill an empty sheet with the table, draw the map beside it, and return the live link.
 
     area is an adm1 code, or None for the whole country. style: see style.py.
     """
+    header = header or t("table.value")
     feats = core.select(core.pack(packs, iso, level), area)
     if not feats:
         raise ValueError(f"no adm{level} units found for {area or iso}")
@@ -155,7 +203,7 @@ def insert_map(ctx, doc, sheet, packs, iso, level, header="Value", area=None, st
         saved = doc.DocumentProperties.UserDefinedProperties
         name = _new_name(doc)
         info = {"iso": iso, "level": level, "area": area, "styles": []}
-        _draw(ctx, doc, sheet, packs, name, info, style, sheet.getCellByPosition(cols + 1, 0).Position.X, 300)
+        _draw(ctx, doc, sheet.DrawPage, packs, name, info, style, sheet.getCellByPosition(cols + 1, 0).Position.X, 300)
         saved.addProperty(name, PropertyAttribute.REMOVEABLE, json.dumps(info))
         a = sheet.getCellRangeByPosition(0, 0, cols - 1, n).AbsoluteName
         doc.NamedRanges.addNewByName(name, a, sheet.getCellByPosition(0, 0).CellAddress, 0)
@@ -164,7 +212,7 @@ def insert_map(ctx, doc, sheet, packs, iso, level, header="Value", area=None, st
     return MapLink(doc, name)
 
 
-def _draw(ctx, doc, sheet, packs, name, info, style, left, top):
+def _draw(ctx, doc, page, packs, name, info, style, left, top):
     """Draw the map as one group. The style is added to info["styles"], and the background shape says which one it is.
 
     Styles are only ever added, so undo brings back the old drawing together with the old style.
@@ -172,7 +220,7 @@ def _draw(ctx, doc, sheet, packs, name, info, style, left, top):
     iso, level, area, style = info["iso"], info["level"], info["area"], complete(style)
     pack = core.pack(packs, iso, level)
     feats = sorted(core.select(pack, area), key=lambda f: f["properties"]["code"])
-    page, made, names = sheet.DrawPage, [], []
+    made, names = [], []
 
     def add(shape, key=None):
         made.append(shape)
@@ -232,8 +280,7 @@ def _draw(ctx, doc, sheet, packs, name, info, style, left, top):
     else:
         length = 0
     src = pack["pack"]
-    credit = (f"Boundaries: {src['source']} via OCHA HDX, changed {src['last_modified'][:10]}, "
-              f"CC BY-IGO, simplified." if "BY-IGO" in src["license"] else f"Boundaries: {src['source']}, {src['license']}, simplified.")
+    credit = _credit(src)
     end = add(_text(doc, page, credit, x0, y, WIDTH - (length + 800 if length else 0), 7), "credit")
     paper.setSize(Size(WIDTH + 2 * MARGIN, int(y + max(end.Size.Height, 500) + 300 - top)))
 
@@ -243,7 +290,7 @@ def _draw(ctx, doc, sheet, packs, name, info, style, left, top):
     group = page.group(bag)
     names.append((group, name))
     p = feats[0]["properties"]
-    _name_shapes(doc, names, group, f"Map of {p['adm1_name'] + ', ' if area and level > 1 else ''}{p['adm0_name']} by adm{level}")
+    _name_shapes(doc, names, group, t("map.caption.thematic", area=f"{p['adm1_name'] + ', ' if area and level > 1 else ''}{p['adm0_name']}", level=level))
     info["pack"] = src["version"]
     info["styles"].append({**style, "size": [group.Size.Width, group.Size.Height], "legend": [per_row if room else 1, tall]})
     return group
@@ -254,28 +301,42 @@ def restyle(ctx, link, packs, style):
     info = link.info()
     info.setdefault("styles", [])
     _replace(link.doc, link.name, link.group, info, link.scale(),
-             lambda sheet, x, y: _draw(ctx, link.doc, sheet, packs, link.name, info, style, x, y))
+             lambda page, x, y: _draw(ctx, link.doc, page, packs, link.name, info, style, x, y))
     link.refresh()
 
 
 def _replace(doc, name, old, info, k, draw):
     """Draw a map again where the old one is, at the size the user gave it, then remove the old one. One undo step."""
-    sheet = next(s for s in (doc.Sheets.getByIndex(i) for i in range(doc.Sheets.Count))
-                 if any(s.DrawPage.getByIndex(j) == old for j in range(s.DrawPage.Count)))
+    page = next(pg for pg in draw_pages(doc) if any(pg.getByIndex(j) == old for j in range(pg.Count)))
+    writer = doc.supportsService(WRITER)
     at, paper = old.Position, _paper(old)
-    was = paper.Position if paper is not None else None
+    was = paper.Position if paper is not None and not writer else None
+    if writer:  # Writer positions are relative to the anchor, so keep the anchor and how the map sits there
+        keep = {n: old.getPropertyValue(n) for n in WRITER_PLACE if old.PropertySetInfo.hasPropertyByName(n)}
+        anchor = old.Anchor
+        anchor = anchor.Text.createTextCursorByRange(anchor) if anchor is not None else None  # outlives the old map
     undo = doc.UndoManager
-    undo.enterUndoContext("Location map settings")
+    undo.enterUndoContext(t("undo.settings"))
     doc.lockControllers()
     try:
-        new = draw(sheet, at.X, at.Y)
-        sheet.DrawPage.remove(old)
+        new = draw(page, at.X, at.Y)
         if abs(k - 1) > 0.002:  # the user made it larger or smaller
             new.setSize(Size(round(new.Size.Width * k), round(new.Size.Height * k)))
-        new.setPosition(at)
-        if was is not None:  # labels can stick out of the background, so line up the backgrounds, not the groups
-            now = _paper(new).Position
-            new.setPosition(Point(at.X + was.X - now.X, at.Y + was.Y - now.Y))
+        if writer:
+            new.AnchorType = keep["AnchorType"]
+            if anchor is not None and keep["AnchorType"].value != "AT_PAGE":
+                new.TextRange = anchor.Start
+            for n in [n for n in WRITER_PLACE[1:] if n in keep]:
+                try:
+                    new.setPropertyValue(n, keep[n])
+                except Exception:  # some only apply to some anchors
+                    pass
+        else:
+            new.setPosition(at)
+            if was is not None:  # labels can stick out of the background, so line up the backgrounds, not the groups
+                now = _paper(new).Position
+                new.setPosition(Point(at.X + was.X - now.X, at.Y + was.Y - now.Y))
+        page.remove(old)
         doc.DocumentProperties.UserDefinedProperties.setPropertyValue(name, json.dumps(info))
     finally:
         doc.unlockControllers()
@@ -283,8 +344,38 @@ def _replace(doc, name, old, info, k, draw):
     return new
 
 
+WRITER_PLACE = ("AnchorType", "AnchorPageNo", "HoriOrient", "HoriOrientRelation", "HoriOrientPosition", "VertOrient",
+                "VertOrientRelation", "VertOrientPosition", "TextWrap", "Opaque")
+
+
+def settle(doc, group):
+    """Put a new map where it is easy to use outside Calc. Writer: in the text at the cursor, as a character, no larger than
+    the text area. Draw and Impress: in the middle of the page, inside its margins."""
+    kind = app(doc)
+    if kind == WRITER:
+        cursor = doc.CurrentController.ViewCursor
+        style = doc.StyleFamilies.getByName("PageStyles").getByName(cursor.PageStyleName)
+        _shrink(group, style.Width - style.LeftMargin - style.RightMargin,
+                0.9 * (style.Height - style.TopMargin - style.BottomMargin))
+        group.AnchorType = uno.Enum("com.sun.star.text.TextContentAnchorType", "AS_CHARACTER")
+        group.TextRange = cursor.Start
+    elif kind == DRAWING:
+        page = current_page(doc)
+        w, h = page.Width - page.BorderLeft - page.BorderRight, page.Height - page.BorderTop - page.BorderBottom
+        if w < 2000 or h < 2000:  # no usable margins: use the whole page with a little room
+            w, h = page.Width * 0.9, page.Height * 0.9
+        _shrink(group, w, h)
+        group.setPosition(Point(round((page.Width - group.Size.Width) / 2), round((page.Height - group.Size.Height) / 2)))
+
+
+def _shrink(group, width, height):
+    k = min(1.0, width / group.Size.Width, height / group.Size.Height)
+    if k < 0.999:
+        group.setSize(Size(round(group.Size.Width * k), round(group.Size.Height * k)))
+
+
 def selected_map(doc, only_selected=False):
-    """Name of the selected map, else of the only map on the sheet, else None."""
+    """Name of the selected map, else of the only map on the sheet or page, else None."""
     view = doc.CurrentController
     chosen = view.Selection
     if chosen is not None and chosen.supportsService("com.sun.star.drawing.ShapeCollection"):
@@ -296,7 +387,7 @@ def selected_map(doc, only_selected=False):
                 shape = getattr(shape, "Parent", None)
     if only_selected:
         return None
-    page = view.ActiveSheet.DrawPage
+    page = current_page(doc)
     found = [_key(page.getByIndex(i)) for i in range(page.Count) if _key(page.getByIndex(i)).startswith(PREFIX)]
     return found[0] if len(found) == 1 else None
 
@@ -322,8 +413,7 @@ def _paper(group):
 
 
 def _find_group(doc, name):
-    for i in range(doc.Sheets.Count):
-        page = doc.Sheets.getByIndex(i).DrawPage
+    for page in draw_pages(doc):
         for j in range(page.Count):
             if _key(page.getByIndex(j)) == name:
                 return page.getByIndex(j)
@@ -488,7 +578,7 @@ class MapLink(unohelper.Base, XModifyListener, XUndoManagerListener):
             if self.labels:
                 self._label(codes, names, values, scheme)
             self.shapes["title"].String = self.style.get("title") or header
-            keys = list(zip(scheme.colours, scheme.labels)) + ([(None, "no data")] if scheme.missing and self.style["symbology"] != "single" else [])
+            keys = list(zip(scheme.colours, scheme.labels)) + ([(None, t("legend.no_data"))] if scheme.missing and self.style["symbology"] != "single" else [])
             room = sum(k.startswith("key:") for k in self.shapes)
             for i in range(room):
                 on = i < len(keys)
@@ -552,7 +642,7 @@ GRID_LINE, GRID_TEXT, NAME_INK = 0xA9BDCF, 0x5B7186, 0x555555
 
 def _levels(packs, iso):
     """The admin levels on disk for one country."""
-    return sorted({int(p.name[7]) for f in core.folders(packs) if f.is_dir() for p in f.glob(f"{iso}_adm[0-9].geojson.gz")})
+    return sorted({core.pack_name(p)[1] for f in core.folders(packs) if f.is_dir() for p in f.glob(f"{iso}_adm[0-9].geojson.gz")})
 
 
 def _outlines(packs):
@@ -560,7 +650,7 @@ def _outlines(packs):
     out = {}
     for f in core.folders(packs):
         for path in sorted(f.glob("*_adm0.geojson.gz")) if f.is_dir() else ():
-            iso = path.name[:3]
+            iso = core.pack_name(path)[0]
             if iso not in out:
                 pk = core.load_pack(path)
                 out[iso] = (place.bounds(pk["features"][0]["geometry"]), pk)
@@ -580,27 +670,28 @@ def default_title(packs, p):
         props = find_unit(packs, p["iso"], p["level"], p["code"])["properties"]
         return ", ".join([props["name"]] + [props[f"adm{n}_name"] for n in range(p["level"] - 1, -1, -1) if f"adm{n}_name" in props])
     if p["show"] == "point":
-        lon, lat = p["point"]
-        return p["point_label"] or f"{abs(lat):.4f}° {'N' if lat >= 0 else 'S'}, {abs(lon):.4f}° {'E' if lon >= 0 else 'W'}"
-    return "Area of interest"
+        return p["point_label"] or place.point_title(*p["point"])
+    return t("map.area_of_interest")
 
 
 def _credit(src):
     if "BY-IGO" in src.get("license", ""):
-        return f"Boundaries: {src['source']} via OCHA HDX, changed {src['last_modified'][:10]}, CC BY-IGO, simplified."
-    return f"Boundaries: {src['source']}, {src['license']}, simplified."
+        return t("map.credit_hdx", source=src["source"], date=src["last_modified"][:10])
+    return t("map.credit", source=src["source"], license=src["license"])
 
 
-def insert_location(ctx, doc, sheet, packs, params, left, top):
-    """Draw a location map on a sheet at (left, top) and return its name. The caller makes it one undo step."""
+def insert_location(ctx, doc, page, packs, params, left, top):
+    """Draw a location map on a draw page at (left, top) and return its name. Outside Calc it is then moved (see settle).
+    The caller makes it one undo step."""
     name = _new_name(doc)
     info = {"type": "location", "styles": []}
     doc.lockControllers()
     try:
-        _draw_location(ctx, doc, sheet, packs, name, info, params, left, top)
+        group = _draw_location(ctx, doc, page, packs, name, info, params, left, top)
         doc.DocumentProperties.UserDefinedProperties.addProperty(name, PropertyAttribute.REMOVEABLE, json.dumps(info))
     finally:
         doc.unlockControllers()
+    settle(doc, group)
     return name
 
 
@@ -624,13 +715,59 @@ def relocate(ctx, doc, name, packs, params):
     info = json.loads(doc.DocumentProperties.UserDefinedProperties.getPropertyValue(name))
     paper = _paper(old)
     k = paper.Size.Width / (WIDTH + 2 * MARGIN) if paper is not None else 1.0
-    return _replace(doc, name, old, info, k, lambda sheet, x, y: _draw_location(ctx, doc, sheet, packs, name, info, params, x, y))
+    return _replace(doc, name, old, info, k, lambda page, x, y: _draw_location(ctx, doc, page, packs, name, info, params, x, y))
 
 
-def _draw_location(ctx, doc, sheet, packs, name, info, params, left, top):
-    """Draw a location map as one group: the context, the place in red, the grid, names, title, north arrow, scale bar."""
+def _draw_location(ctx, doc, page, packs, name, info, params, left, top):
+    """Draw a location map as one group: the context, the place in red, the grid, names, title, north arrow, scale bar.
+
+    Draw and Impress do not record shapes added by the API for undo, and record grouping as a step that undo reverses by
+    ungrouping, so undo would leave the parts behind. There the parts are drawn into an empty group with undo paused, and
+    putting that group on the page is recorded as one step of our own.
+    """
+    if app(doc) != DRAWING:
+        return _compose_location(ctx, doc, page, None, packs, name, info, params, left, top)
+    holder = doc.createInstance("com.sun.star.drawing.GroupShape")
+    undo = doc.UndoManager
+    undo.lock()
+    try:
+        page.add(holder)
+        group = _compose_location(ctx, doc, holder, holder, packs, name, info, params, left, top)
+    finally:
+        undo.unlock()
+    undo.addUndoAction(Placed(doc, page, holder))
+    return group
+
+
+class Placed(unohelper.Base, XUndoAction):
+    """Undo and redo of putting a map on a page, in Draw and Impress, which do not record it themselves."""
+
+    def __init__(self, doc, page, shape):
+        self.doc, self.page, self.shape, self.Title = doc, page, shape, t("undo.location")
+
+    def undo(self):
+        self._quietly(self.page.remove)
+
+    def redo(self):
+        self._quietly(self.page.add)
+
+    def _quietly(self, do):
+        undo = self.doc.UndoManager
+        try:
+            undo.lock()
+        except Exception:
+            undo = None
+        try:
+            do(self.shape)
+        finally:
+            if undo is not None:
+                undo.unlock()
+
+
+def _compose_location(ctx, doc, page, holder, packs, name, info, params, left, top):
+    """The drawing itself. page: where the parts go. holder: the group they are already in, or None to group them here."""
     p = place.complete_location(params)
-    page, made, names = sheet.DrawPage, [], []
+    made, names = [], []
     font = _font(doc)
 
     def add(shape, key=None):
@@ -718,17 +855,17 @@ def _draw_location(ctx, doc, sheet, packs, name, info, params, left, top):
             if axis == "lon":  # under the frame, where nothing else is
                 at = max(ends, key=lambda q: q[1])
                 if abs(at[1] - y1) < 5 and x0 + 500 < at[0] < x1 - 500:
-                    t = add(_text(doc, page, place.degrees(v, "lon", step), at[0] - 700, y1 + 40, 1400, 6), f"gridlabel:lon:{v:g}")
-                    t.ParaAdjust, t.CharColor = uno.Enum("com.sun.star.style.ParagraphAdjust", "CENTER"), GRID_TEXT
-                    below = max(below, t.Size.Height + 40)
+                    gl = add(_text(doc, page, place.degrees(v, "lon", step), at[0] - 700, y1 + 40, 1400, 6), f"gridlabel:lon:{v:g}")
+                    gl.ParaAdjust, gl.CharColor = uno.Enum("com.sun.star.style.ParagraphAdjust", "CENTER"), GRID_TEXT
+                    below = max(below, gl.Size.Height + 40)
             else:  # inside the frame on the left, above its line
                 at = min(ends, key=lambda q: q[0])
                 if abs(at[0] - x0) < 5 and y + 300 < at[1] < y1 - 300:
-                    t = add(_text(doc, page, place.degrees(v, "lat", step), x0 + 60, at[1] - 280, 1400, 6), f"gridlabel:lat:{v:g}")
-                    t.TextAutoGrowWidth, t.TextWordWrap = True, False
-                    t.TextHorizontalAdjust = uno.Enum("com.sun.star.drawing.TextHorizontalAdjust", "LEFT")
-                    t.CharColor = GRID_TEXT
-                    taken.append(box_of(t))
+                    gl = add(_text(doc, page, place.degrees(v, "lat", step), x0 + 60, at[1] - 280, 1400, 6), f"gridlabel:lat:{v:g}")
+                    gl.TextAutoGrowWidth, gl.TextWordWrap = True, False
+                    gl.TextHorizontalAdjust = uno.Enum("com.sun.star.drawing.TextHorizontalAdjust", "LEFT")
+                    gl.CharColor = GRID_TEXT
+                    taken.append(box_of(gl))
 
     if p["show"] == "admin":
         r = view.rings(target["geometry"])
@@ -744,12 +881,12 @@ def _draw_location(ctx, doc, sheet, packs, name, info, params, left, top):
     if p["show"] == "point":
         px, py = view.point(*p["point"])
         if p["point_label"]:
-            t = _label(doc, page, px, py, 8)
-            _relabel(t, p["point_label"], 8, font)
-            t.CharWeight, t.CharColor = 150.0, DARK_RED
-            t.setPosition(Point(round(px + 260), round(py - t.Size.Height / 2)))
-            taken.append(box_of(t))
-            point_label = t
+            lab = _label(doc, page, px, py, 8)
+            _relabel(lab, p["point_label"], 8, font)
+            lab.CharWeight, lab.CharColor = 150.0, DARK_RED
+            lab.setPosition(Point(round(px + 260), round(py - lab.Size.Height / 2)))
+            taken.append(box_of(lab))
+            point_label = lab
         taken.append((px - 200, py - 200, px + 200, py + 200))
 
     marks = []  # markers inside the frame: (number, x, y, label). Labels are made now so names keep clear of them
@@ -831,7 +968,7 @@ def _draw_location(ctx, doc, sheet, packs, name, info, params, left, top):
         bar = add(_shape(doc, page, "RectangleShape", x0 + WIDTH - length, yb, length, 60), "scalebar")
         bar.FillStyle, bar.FillColor, bar.LineStyle = SOLID, 0x333333, NO_LINE
         add(_text(doc, page, text, x0 + WIDTH - length, yb + 100, length, 7), "scalelabel")
-    credit = "\n".join(credits) or "No boundaries are available here yet, so only the grid is drawn."
+    credit = "\n".join(credits) or t("map.no_boundaries")
     room = WIDTH - (length + 800 if p["scalebar"] else 0)
     yc = yb
     if p["note"]:  # the user's own text, above the credit
@@ -840,11 +977,14 @@ def _draw_location(ctx, doc, sheet, packs, name, info, params, left, top):
     end = add(_text(doc, page, credit, x0, yc, room, 7), "credit")
     paper.setSize(Size(WIDTH + 2 * MARGIN, int(max(yc + end.Size.Height, yb + 500) + 300 - top)))
 
-    bag = ctx.ServiceManager.createInstanceWithContext("com.sun.star.drawing.ShapeCollection", ctx)
-    for s in made:
-        bag.add(s)
-    group = page.group(bag)
+    if holder is None:
+        bag = ctx.ServiceManager.createInstanceWithContext("com.sun.star.drawing.ShapeCollection", ctx)
+        for s in made:
+            bag.add(s)
+        group = page.group(bag)
+    else:
+        group = holder
     names.append((group, name))
-    _name_shapes(doc, names, group, f"Location map: {p['title'] or default_title(packs, p)}")
+    _name_shapes(doc, names, group, t("map.caption.location", title=p["title"] or default_title(packs, p)))
     info["styles"].append({**p, "size": [group.Size.Width, group.Size.Height]})
     return group

@@ -7,6 +7,7 @@ and the dialog are operated with mouse and keyboard, in real windows on an invis
 """
 import shutil
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -53,10 +54,12 @@ def legend(doc, name="LocationMap_1"):
 
 
 def maps(doc):
-    pages = [doc.Sheets.getByIndex(i).DrawPage for i in range(doc.Sheets.Count)]
+    calc = doc.supportsService("com.sun.star.sheet.SpreadsheetDocument")
+    pages = [doc.Sheets.getByIndex(i).DrawPage for i in range(doc.Sheets.Count)] if calc else [doc.DrawPage]
     for attempt in range(10):  # a map being drawn from a dialog changes the shapes while we count them
         try:
-            return [p.getByIndex(j) for p in pages for j in range(p.Count) if p.getByIndex(j).Name.startswith("LocationMap_")]
+            return [p.getByIndex(j) for p in pages for j in range(p.Count)
+                    if (p.getByIndex(j).Description or p.getByIndex(j).Name).startswith("LocationMap_")]
         except Exception:
             time.sleep(0.3)
     return []
@@ -410,6 +413,52 @@ with office(build(), screen) as (ctx, desk):
     check("a saved location map keeps its settings and takes new ones", "background:2" in shapes and not any(k.startswith("name:") for k in shapes)
           and shapes["title"].String == "Study area" and "north:l" not in shapes)
 
+    # 8. Location maps in Writer: in the text at the cursor, changed, undone, saved and opened again.
+    w = desk.loadComponentFromURL("private:factory/swriter", "_blank", 0, ())
+    text = w.Text
+    text.insertString(text.End, "Text before the map.", False)
+    text.insertControlCharacter(text.End, 0, False)
+    w.CurrentController.ViewCursor.gotoEnd(False)
+    calc_doc, d7 = d7, w  # location() inserts into d7
+    shapes, g = location("show=admin&iso=zmb&level=2&code=ZM101001&around=3")
+    style = w.StyleFamilies.getByName("PageStyles").getByName(w.CurrentController.ViewCursor.PageStyleName)
+    room = style.Width - style.LeftMargin - style.RightMargin
+    check("Writer: a location map goes in the text at the cursor, no wider than the text", g is not None
+          and g.AnchorType.value == "AS_CHARACTER" and g.Anchor.Text == text and g.Size.Width <= room
+          and shapes.get("title") is not None and shapes["title"].String == "Chibombo, Central, Zambia",
+          f"{g.Size.Width if g else None} of {room}")
+    check("Writer: inserting is one undo step", w.UndoManager.getCurrentUndoActionTitle() == "Insert location map",
+          w.UndoManager.getCurrentUndoActionTitle())
+    picture(g, "writer_admin.png")
+    name = g.Description or g.Name
+    choose(w, g)
+    restyle(w, "show=point&lat=-15.4167&lon=28.2833&around=50&point_label=Lusaka&title=Lusaka&grid=0")
+    shapes, g = parts(w, name)
+    check("Writer: settings redraw the map where it was", "target:label" in shapes and g.AnchorType.value == "AS_CHARACTER"
+          and not any(k.startswith("grid:") for k in shapes) and len(maps(w)) == 1)
+    check("Writer: changing settings is one undo step", w.UndoManager.getCurrentUndoActionTitle() == "Location map settings")
+    w.UndoManager.undo()
+    shapes, g = parts(w, name)
+    check("Writer: undo brings the first map back", "background:0" in shapes and "target:label" not in shapes and len(maps(w)) == 1)
+    w.UndoManager.redo()
+    f = out / "location.odt"
+    w.storeToURL(f.as_uri(), props(FilterName="writer8"))
+    w2 = desk.loadComponentFromURL(f.as_uri(), "_blank", 0, ())
+    time.sleep(1)
+    found = {(m.Description or m.Name): m for m in maps(w2)}
+    check("Writer: the map is in the saved file, still in the text", name in found and found[name].AnchorType.value == "AS_CHARACTER",
+          str(sorted(found)))
+    if name in found:
+        choose(w2, found[name])
+        restyle(w2, "names=0&note=Saved and opened again")
+        shapes, redrawn = parts(w2, name)
+        check("Writer: a saved map keeps its settings and takes new ones", "background:2" in shapes and shapes.get("note") is not None
+              and shapes["note"].String == "Saved and opened again" and "target:label" in shapes)
+        picture(redrawn, "writer_point.png")
+    # The Writer documents stay open, like the Calc ones. Closing w after this sequence crashed LibreOffice in 2 of 3 runs
+    # on 2026-12-05 (null read in mergedlo.dll, the same place as the Draw crash), which ends every check after it.
+    d7 = calc_doc
+
     # 6. The menu and the dialogs, with mouse and keyboard.
     d3 = desk.loadComponentFromURL("private:factory/scalc", "_blank", 0, ())
     time.sleep(3)
@@ -458,7 +507,7 @@ with office(build(), screen) as (ctx, desk):
             while window("Insert location map") is not None and tries < 4:  # the window exists before it takes keys
                 tries += 1
                 keys(window("Insert location map"), ENTER)
-                for _ in range(20):  # a whole country takes a few seconds to draw
+                for _ in range(120):  # a whole country takes a few seconds to draw: Indonesia about 8
                     time.sleep(0.25)
                     if maps(d3) and window("Insert location map") is None:
                         break
@@ -481,15 +530,15 @@ with office(build(), screen) as (ctx, desk):
         time.sleep(1)
         check("Cancel adds nothing", d3.Sheets.ElementNames == ("Sheet1",) and not maps(d3) and "Insert thematic map" not in screen.windows().values())
         keys(open_dialog(), ENTER)
-        check("Enter inserts the default choice", "Zambia adm1" in sheets_after(1), str(d3.Sheets.ElementNames))
+        check("Enter inserts the default choice: Indonesia, which ships with it", "Indonesia adm1" in sheets_after(1), str(d3.Sheets.ElementNames))
         dialog = open_dialog()
         keys(dialog, TAB, DOWN, TAB, DOWN)  # level adm2, then the first area
         snapshot(ctx, "dialog_area.bmp")
         keys(dialog, ENTER)
-        check("a level and an area can be chosen", "Central adm2" in sheets_after(2), str(d3.Sheets.ElementNames))
+        check("a level and an area can be chosen", "Aceh adm2" in sheets_after(2), str(d3.Sheets.ElementNames))
 
     # The settings dialog from the menu: diverging, then OK.
-    s3 = d3.Sheets.getByName("Central adm2")
+    s3 = d3.Sheets.getByName("Aceh adm2")
     central = next(m.Description or m.Name for m in maps(d3) if any(s3.DrawPage.getByIndex(j) == m for j in range(s3.DrawPage.Count)))
     s3.getCellRangeByPosition(4, 1, 4, 11).setDataArray(tuple((float(x * 7 - 30),) for x in range(11)))
     SETTINGS = "Location map settings"
@@ -527,6 +576,31 @@ with office(build(), screen) as (ctx, desk):
     check("right-click on the map offers the settings", dialog is not None, str(sorted(t for t in screen.windows().values() if t)))
     if dialog:
         keys(dialog, ESC)
+
+    # In Writer the first window offers location maps only: the thematic choice is greyed out and cannot be reached.
+    w3 = desk.loadComponentFromURL("private:factory/swriter", "_blank", 0, ())
+    time.sleep(3)
+    helper = new("com.sun.star.frame.DispatchHelper", ctx)
+    w3.CurrentController.Frame.activate()
+    # The command waits until its dialog closes, so it runs beside the keys that close it
+    threading.Thread(target=helper.executeDispatch, args=(w3.CurrentController.Frame, "service:geooxt.locationmaps.Insert?", "", 0, ()),
+                     daemon=True).start()
+    for _ in range(20):
+        time.sleep(0.5)
+        if window("Insert map") is not None:
+            break
+    chooser = window("Insert map")
+    check("Writer: Insert asks what to map", chooser is not None)
+    if chooser:
+        snapshot(ctx, "chooser_writer.bmp")
+        keys(chooser, TAB, TAB, TAB, SPACE)  # the fourth button is skipped, so this reaches Cancel
+        time.sleep(2)
+        check("Writer: the thematic choice cannot be picked", window("Insert thematic map") is None and window("Insert map") is None
+              and not maps(w3), str(sorted(t for t in screen.windows().values() if t)))
+        for title in ("Insert thematic map", "Insert map"):
+            while window(title) is not None:
+                keys(window(title), ESC)
+                time.sleep(1)
 
 print("failures:", fails, flush=True)
 sys.exit(bool(fails))

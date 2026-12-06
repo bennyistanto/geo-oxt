@@ -1,6 +1,0 @@
-Insert a location map of an admin area, a coordinate or a bounding box, or a map of administrative units together with the table that colours it. Fill in the table and the map follows.
-
-In Calc, choose Insert > Location Map, or the map button next to Insert Chart. Right-click a map for its settings: single symbol, unique values or graduated classes, seven classification methods, the ColorBrewer colour ramps, labels, values divided by area or population, a title and a north arrow. This test version contains Zambia, adm1 to adm3.
-
-Boundaries: Disaster Management and Mitigation Unit (DMMU) Zambia via OCHA HDX, CC BY-IGO, simplified.
-This product includes color specifications and designs developed by Cynthia Brewer (http://colorbrewer.org/).

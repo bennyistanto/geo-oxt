@@ -43,7 +43,7 @@ with office() as (ctx, desk):
     sheet = doc.Sheets.getByIndex(0)
     sheet.Name = "Zambia"
     t = time.perf_counter()
-    link = calc.insert_map(ctx, doc, sheet, ROOT / "packs", "zmb", 2, "Share of province area (%)")
+    link = calc.insert_map(ctx, doc, sheet, ROOT / "tests" / "packs", "zmb", 2, "Share of province area (%)")
     print(f"     drawn in {time.perf_counter() - t:.1f} s, {link.group.Count} shapes in one group", flush=True)
     check("empty table gives a hatched map", all(v[0] == "HATCH" for k, v in state(link).items() if k.startswith("ZM")))
     picture(ctx, link.group, "1_empty.png")

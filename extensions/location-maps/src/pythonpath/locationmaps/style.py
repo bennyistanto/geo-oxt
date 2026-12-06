@@ -10,23 +10,26 @@ from bisect import bisect_left, bisect_right
 from collections import Counter
 from pathlib import Path
 
+from .i18n import t
+
 PALETTES = json.loads((Path(__file__).with_name("palettes.json")).read_text("utf8"))
-SYMBOLOGY = {"single": "Single symbol", "unique": "Unique values", "graduated": "Graduated"}
-SCHEMES = {"seq": "Sequential", "div": "Diverging", "qual": "Qualitative"}
-METHODS = {"natural": "Natural breaks (Jenks)", "quantile": "Quantile (equal count)", "equal": "Equal interval", "manual": "Manual",
-           "headtail": "Head/tail breaks", "geometric": "Geometric interval", "arithmetic": "Arithmetic progression"}
+# The texts of the choices are keys of translations/en.md (see i18n.py)
+SYMBOLOGY = {k: f"symbology.{k}" for k in ("single", "unique", "graduated")}
+SCHEMES = {k: f"scheme.{k}" for k in ("seq", "div", "qual")}
+METHODS = {k: f"method.{k}" for k in ("natural", "quantile", "equal", "manual", "headtail", "geometric", "arithmetic")}
 MOST = {"seq": 9, "div": 11, "qual": 12}  # colours in the largest version of a palette
 FIRST = {"seq": "Blues", "div": "RdBu", "qual": "Set2"}  # palette when the colour scheme changes
-FILLS = {0xC6DBEF: "Light blue", 0x6BAED6: "Blue", 0xC7E9C0: "Light green", 0xFDD0A2: "Sand", 0xD9D9D9: "Grey", 0xFFFFFF: "White"}
+FILLS = {0xC6DBEF: "fill.light_blue", 0x6BAED6: "fill.blue", 0xC7E9C0: "fill.light_green", 0xFDD0A2: "fill.sand", 0xD9D9D9: "fill.grey",
+         0xFFFFFF: "fill.white"}
 DEFAULT = {"symbology": "graduated", "scheme": "seq", "classes": 5, "method": "quantile", "limits": [], "middle": 0.0, "palette": "Blues",
            "reverse": False, "colour": 0xC6DBEF, "column": None, "column_index": None, "nodata": "hatch", "background": "white",
            "divide": None, "divide_index": None, "per": 1, "labels": "none", "label_size": 6, "label_fit": True,
            "title": "", "scalebar": True, "north": False}
 PER = (1, 100, 1000, 10000, 100000)  # what a divided value is given per, for example per 100,000 people
-LABELS = {"none": "None", "names": "Names", "values": "Values", "both": "Names and values"}
+LABELS = {k: f"labels.{k}" for k in ("none", "names", "values", "both")}
 LABEL_SIZES = (5, 6, 7, 8, 9, 10)  # points
 OTHER = 0xD9D9D9
-MISSING = {"", "-", "n/a", "na", "#n/a", "no data"}  # text that means "no value", also in category columns
+MISSING = {"", "-", "n/a", "na", "#n/a", "no data", "tidak ada data", "t/a"}  # text that means "no value", also in category columns
 
 
 def complete(style):
@@ -239,7 +242,7 @@ def per_title(header, divisor, per=1):
         return header
     unit = re.fullmatch(r".*\((km²|km2|sq\.? ?km)\)\s*", divisor, re.I)
     name = "km²" if unit else divisor
-    return f"{header} per {name}" if per == 1 else f"{header} per {per:,} {name}"
+    return t("legend.per", header=header, unit=name) if per == 1 else t("legend.per_many", header=header, per=f"{per:,}", unit=name)
 
 
 def counts_like(values):
@@ -263,9 +266,9 @@ def number(x):
 
 def labels(lim):
     if not lim:
-        return ["All values"]
+        return [t("legend.all")]
     f = [number(x) for x in lim]
-    return [f"up to {f[0]}"] + [f"{a} to {b}" for a, b in zip(f, f[1:])] + [f"over {f[-1]}"]
+    return [t("legend.up_to", a=f[0])] + [t("legend.range", a=a, b=b) for a, b in zip(f, f[1:])] + [t("legend.over", a=f[-1])]
 
 
 def parse_limits(text):
@@ -295,7 +298,7 @@ class Scheme:
                 names, rest = [x for x in names if x in keep], [x for x in names if x not in keep]
             self.categories = {x: i for i, x in enumerate(names)}
             self.categories.update({x: len(names) for x in rest})
-            self.labels = [x if isinstance(x, str) else number(x) for x in names] + ([f"other ({len(rest)})"] if rest else [])
+            self.labels = [x if isinstance(x, str) else number(x) for x in names] + ([t("legend.other", n=len(rest))] if rest else [])
             size = min(most, max(3, len(names)))
             self.colours = (colours(style["palette"], size, len(names), style["reverse"]) if names else []) + ([OTHER] if rest else [])
         else:
