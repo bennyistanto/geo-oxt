@@ -41,6 +41,14 @@ def catalogue():
     return json.loads((Path(calc.__file__).parent / "catalogue.json").read_text("utf8"))
 
 
+def one_command(method):
+    """A menu command, during which a boundary pack is read only once (core.cached)."""
+    def run(self, args):
+        with core.cached():
+            return method(self, args)
+    return run
+
+
 class MapMenu(unohelper.Base, XContextMenuInterceptor):
     """Adds "Location Map Settings..." on top of the right-click menu of a map."""
 
@@ -298,6 +306,7 @@ class InsertCommand(unohelper.Base, XJobExecutor, XServiceInfo):
     def __init__(self, ctx):
         self.ctx = ctx
 
+    @one_command
     def trigger(self, args):
         try:
             i18n.follow_office(self.ctx)
@@ -362,6 +371,7 @@ def style_from(text, style):
         style[k] = {"classes": int, "middle": float, "reverse": lambda x: x in ("1", "true"), "limits": parse_limits,
                     "colour": lambda x: int(x.lstrip("#"), 16), "column_index": int, "divide_index": int, "per": int,
                     "label_size": int, "label_fit": lambda x: x in ("1", "true"), "north": lambda x: x in ("1", "true"),
+                    "neighbours": lambda x: x in ("1", "true"),
                     "scalebar": lambda x: x in ("1", "true")}.get(k, str)(v)
     if str(style.get("divide", "")).lower() == "none":  # divide=none stops dividing
         style["divide"] = style["divide_index"] = None
@@ -374,6 +384,7 @@ class SettingsCommand(unohelper.Base, XJobExecutor, XServiceInfo):
     def __init__(self, ctx):
         self.ctx = ctx
 
+    @one_command
     def trigger(self, args):
         try:
             i18n.follow_office(self.ctx)

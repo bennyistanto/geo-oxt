@@ -102,6 +102,24 @@ def test_rings_too_small_to_see_are_dropped_and_thinned():
     steps = [max(abs(a[0] - b[0]), abs(a[1] - b[1])) for a, b in zip(ring, ring[1:])]
     assert len(ring) < 4 * 2000 / 2 and min(steps) > place.MIN_STEP  # edges divided every 0.02 mm or so
 
+def test_rings_left_out_before_projecting_are_those_the_page_checks_leave_out(monkeypatch):
+    """The quick checks in degrees only save time: without them the same rings come out."""
+    zambia = core.pack(PACKS, "zmb", 2)["features"]
+    for kind, around, kw in (("point", 10, {"point": (28.2833, -15.4167)}), ("point", 400, {"point": (25.0, -12.0)})):
+        v = _view(kind, around, **kw)
+        quick = [v.rings(f["geometry"]) for f in zambia]
+        monkeypatch.setattr(place.View, "seen", lambda self: None)
+        monkeypatch.setattr(place, "too_small", lambda *a: False)
+        assert [v.rings(f["geometry"]) for f in zambia] == quick
+        monkeypatch.undo()
+
+
+def test_seen_is_none_where_a_box_in_degrees_would_mislead():
+    assert _view("point", 10, point=(28.2833, -15.4167)).seen() is not None
+    assert _view("point", 100, point=(179.9, -17.0)).seen() is None  # across the 180th meridian
+    assert _view("point", 300, point=(0.0, 85.0)).seen() is None  # near the pole
+
+
 def test_grid_lines_are_round_and_inside():
     v = _view("point", 250, point=(28.2833, -15.4167))
     lines, step = v.grid()
@@ -143,6 +161,11 @@ def test_level_names_from_the_catalogue():
     assert place.level_names(cat, "zmb", {1: 10, 2: 116}) == {1: "Province (admin 1, 10 units)", 2: "Admin 2 (116 units)"}
 
 
+def test_level_names_start_with_a_capital():
+    cat = {"countries": {"idn": {"levels": {"1": {"name": "province (provinsi)"}}}}}
+    assert place.level_names(cat, "idn", {1: 34}) == {1: "Province (provinsi) (admin 1, 34 units)"}
+
+
 def test_parse_markers():
     text = "-15.4167, 28.2833, Lusaka\n\n12 58 S; 28 38 E; Ndola, Copperbelt\n-13,5\t27,25\n-10.2, 31.1"
     assert place.parse_markers(text) == [
@@ -177,3 +200,42 @@ def test_star_has_ten_points_around_the_middle():
     pts = place.star(100, 100, 50)
     assert len(pts) == 10 and pts[0] == pytest.approx((100, 50))
     assert max(math.hypot(x - 100, y - 100) for x, y in pts) == pytest.approx(50)
+
+
+def test_around_lines_up_with_the_frame():
+    feats = core.pack(PACKS, "zmb", 1)["features"]
+    fr = core.Frame([f["geometry"] for f in feats], 900, 2200, 14200, 14200)
+    fr.x += 300
+    v = place.around(fr, (600, 1300, 16600, 1300 + fr.height + 1800))
+    assert v.scale == pytest.approx(fr.scale)
+    for f in feats[:3]:
+        ring = core.rings(f["geometry"])[0]
+        for lon, lat in ring[:: max(1, len(ring) // 5)]:
+            px, py = fr.project(lon, lat)
+            want = (fr.x + (px - fr.x0) * fr.scale, fr.y + (fr.y1 - py) * fr.scale)
+            assert v.point(lon, lat) == pytest.approx(want, abs=1e-6)
+    whole = v.rings(core.pack(PACKS, "zmb", 0)["features"][0]["geometry"])
+    pts = [p for r in whole for p in r]
+    assert pts and all(600 <= x <= 16600 and 1300 <= y <= v.box[3] for x, y in pts)
+
+
+def test_world_outlines_have_keys_and_boxes():
+    w = core.world()
+    if not w["features"]:
+        pytest.skip("no world outlines built")
+    keys = [f["properties"]["key"] for f in w["features"]]
+    assert len(keys) == len(set(keys)) and "idn" in keys and "zmb" in keys
+    assert w["pack"]["license"] == "ODbL 1.0"
+    for f in w["features"]:
+        b = f["properties"]["box"]
+        assert b == pytest.approx(list(place.bounds(f["geometry"])), abs=1e-3)
+
+
+
+def test_the_far_side_of_the_earth_is_left_out_of_wide_maps():
+    v = _view("point", 5000, point=(118.0, -2.0))  # Indonesia's width: too wide for the quick checks in degrees
+    assert v.seen() is None
+    far = {"type": "Polygon", "coordinates": [place.box_ring(-70, -5, -55, 5)]}  # around the antipode, in Brazil
+    assert v.rings(far) == []
+    near = {"type": "Polygon", "coordinates": [place.box_ring(110, -8, 120, -4)]}
+    assert v.rings(near)

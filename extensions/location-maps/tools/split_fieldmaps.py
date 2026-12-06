@@ -11,7 +11,7 @@ with source.json, in the layout fetch_cod.py writes, so build_all.py and build_p
 - Levels: down to FieldMaps' src_lvl, at most 3. Deeper columns that FieldMaps fills with the level above are not used.
   Areas without subnational data get the country outline only (small islands, most territories).
 - Names: FieldMaps' adm{n}_name; for areas of unsettled sovereignty, which have none, adm0_name1.
-- Codes: the source's own code (the COD P-code, or the geoBoundaries ID) when every unit of the level has one and they
+- Codes: the source's own code (UNOCHA's P-code, or the geoBoundaries ID) when every unit of the level has one and they
   are unique in the area; otherwise FieldMaps' ID, which always is.
 - Coarser levels are merged from the finest, so borders coincide; FieldMaps' layers are edge-matched, so neighbours
   meet exactly and countries meet each other.
@@ -91,8 +91,11 @@ def main():
             units[str(lvl)] = len(level)
         group = text(first["src_grp"])
         origin = text(first["src_name"])
-        via = {"COD": "UN COD", "geoBoundaries": "geoBoundaries"}.get(group)
-        source = "FieldMaps" + (f", {origin} ({via})" if origin and via else "") + ", U.S. Department of State, OpenStreetMap"
+        via = {"COD": "UNOCHA", "geoBoundaries": "geoBoundaries"}.get(group)
+        named = f", {origin} ({via})" if origin and via else ""
+        if via and f"({via})" in origin:  # the agency is UNOCHA itself (Syria): not named twice
+            named = f", {origin}"
+        source = "FieldMaps" + named + ", U.S. Department of State, OpenStreetMap"
         meta = {"dataset": PAGE, "title": f"{first['adm0_name']} - FieldMaps edge-matched boundaries (humanitarian)",
                 "source": source, "license": LICENSE, "last_modified": text(first["wld_update"]) or "",
                 "origin": origin, "origin_group": group, "origin_url": text(first["src_url"]),

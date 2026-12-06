@@ -63,6 +63,20 @@ $env:LOCATIONMAPS_LANGUAGE = "id"; & "C:\Program Files\LibreOffice\program\soffi
 Close every LibreOffice window first, including the Quickstarter in the taskbar, or the running LibreOffice is used and
 the setting is ignored. The menus of LibreOffice itself stay in their language; the setting changes only this extension.
 
+## The guide in your language
+
+[HOWTO.md](../HOWTO.md) is the guide in English and [HOWTO.id.md](../HOWTO.id.md) in Bahasa Indonesia. A translated
+guide is welcome too: copy `HOWTO.md` to `HOWTO.xx.md` and use the same words as your translation file, so the guide
+names the buttons as the windows show them. With your language in `translations/`, this makes its pictures in
+`examples/xx/` (Windows only):
+
+```powershell
+& "C:\Program Files\LibreOffice\program\python.exe" -X utf8 -B extensions/location-maps/tools/screenshots.py xx
+```
+
+The marker note, titles and Writer text in the pictures are set in `TEXT` at the top of `tools/screenshots.py`: add
+your language there first.
+
 ## Send it
 
 Open a pull request with your file at <https://github.com/bennyistanto/geo-oxt>, or attach the file to a new issue

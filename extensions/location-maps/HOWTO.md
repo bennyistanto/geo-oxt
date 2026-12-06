@@ -15,8 +15,8 @@ after you agree (see [Download a country](#download-a-country)). [COUNTRIES.md](
 
 1. Save your work in LibreOffice.
 2. Open Calc, then **Tools > Extensions**, and press **Add**.
-3. Choose `location-maps-2026.12.oxt`. Until it is published for download, build it from the repository with
-   `python extensions/location-maps/tools/build_oxt.py`; it is written to `extensions/location-maps/dist/`.
+3. Choose `location-maps-2026.12.oxt`, downloaded from the [release](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12). To build it from the repository
+   instead, run `python extensions/location-maps/tools/build_oxt.py`; it is written to `extensions/location-maps/dist/`.
 4. If an older version is installed, LibreOffice asks whether to replace it. Say yes.
 5. Restart LibreOffice when it asks.
 
@@ -35,18 +35,20 @@ Choose **Insert > Location Map...**, or the map button next to Insert Chart. It 
 
 ![What would you like to map?](examples/chooser.png)
 
+The pictures in this guide were made by `tools/screenshots.py`, in LibreOffice with a dark theme.
+
 ### A location map: an admin area, a coordinate or a box
 
 Shows where something is: the place in red, its neighbours, a grid of degrees, a title, a north arrow and a scale bar.
 In Calc it is drawn on the current sheet, at the selected cell. In Writer it goes in the text where the cursor is, and
 moves with the text. It has no table and does not change by itself.
 
-![A location map in a Writer page, between two lines of text](examples/location_writer.png)
+![A location map of Sleman in a Writer page, between two lines of text](examples/location_writer.png)
 
 | Show | You give | The map shows |
 |---|---|---|
 | An admin area | Country, then one list per level, each holding the units inside the one chosen above it. The last one chosen is the area | The area in red among its neighbours at the same level |
-| A coordinate | Latitude and longitude, as `-15.4167`, `15.4167 S` or `15°25'00"S`, and a label if you like | A red point in the middle, with its label |
+| A coordinate | Latitude and longitude, as `-6.2`, `6.2 S` or `6°12'00"S`, and a label if you like | A red point in the middle, with its label |
 | A bounding box | West, south, east and north edges in degrees | The box in red |
 
 **Map extent** sets how much is around it: for an area or a box, 1 to 5 times its size; for a point, 2 to 1,000 km across.
@@ -55,9 +57,9 @@ The title starts as the area's name with the areas above it, and stays yours onc
 **Markers** add your own places to any location map, one per line: latitude, longitude, then a label if you want one.
 
 ```
--12.97, 28.64, Ndola
--17.85, 25.85, Livingstone
-15 25 S; 28 17 E; Lusaka, the capital
+-6.9175, 107.6191, Bandung
+-6.9667, 110.4167, Semarang
+6 12 S; 106 49 E; Jakarta, the capital
 ```
 
 Use semicolons between the parts when your numbers have decimal commas. Choose a symbol (circle, square, triangle,
@@ -65,16 +67,16 @@ diamond, star, or text only) and a colour for all of them. Labels sit beside the
 area names make room for them. Markers outside the map are left out. **Note** is your own text under the map, for
 example a source or a disclaimer. Markers and the note are kept with the map, so they survive every change of settings.
 
-![Markers at Ndola and Livingstone around Lusaka, with a note](examples/location_markers.png)
+![Markers at Bandar Lampung, Bandung and Semarang around Jakarta, with a note](examples/location_markers.png)
 
 ![The location dialog](examples/location_dialog.png)
 
 To zoom in or out, or change anything else later, open the settings in the same three ways as for a thematic map
 (below). The same dialog comes back, and **OK** redraws the map in its place and at its size.
 
-| District, 3 times its size | Point, 25 km across | Box, twice its size |
+| Regency, 3 times its size | Point, 25 km across | Box, twice its size |
 |---|---|---|
-| ![Chibombo](examples/location_admin.png) | ![Lusaka](examples/location_point.png) | ![Box](examples/location_box.png) |
+| ![Sleman](examples/location_admin.png) | ![Jakarta](examples/location_point.png) | ![Bali](examples/location_box.png) |
 
 Context lines follow the width of the map: provinces above 400 km, districts from 100 to 400 km, the third level below
 100 km. Outside the countries on this computer the map is grey. Under a point or box map, a note names the countries
@@ -131,6 +133,7 @@ many units fall in each, and changes as you choose. **Apply** redraws the map an
 | Hide labels that do not fit | On by default. Off shows every label, even across borders |
 | Title | Empty follows the column header. Anything typed here stays |
 | Scale bar, North arrow | Scale bar on, north arrow off by default. North is up in every map |
+| Show neighbours | On by default: the map sits in a frame, with the rest of the country in light beige, other countries in a darker beige with their borders as wide as the map's outline but grey, and the sea in pale blue. None of these is a "no data" colour. Off draws the units alone, without a frame |
 
 ![The settings dialog](examples/settings.png)
 
@@ -167,11 +170,13 @@ Choose **Labels** in the settings. Names come from the **Name** column, so you c
 the map shows, divided if you divide. Each label goes where its unit has the most room across, and shows only when it fits
 inside, half a letter clear of the border. Labels are white on dark colours.
 
-On a whole-country map of Zambia's 116 districts, 55 names fit at 5 pt. A province has room for names and values at 7 pt.
+On the map of Jawa Barat below, with 27 units at admin level 2, names and values fit at 7 pt in 16 of them. Small cities,
+such as Kota Bogor and Kota Bandung, have no label.
 
-![Northern province with names and values](examples/labels.png)
+![Jawa Barat with names and values](examples/labels.png)
 
-The values in this picture are each district's share of its province's area, calculated from the table's area column.
+The values in this picture are each regency's and city's share of its province's area, calculated from the table's area
+column.
 
 ## Map another column
 
@@ -199,7 +204,7 @@ A checklist for trying every part, and for testers.
 | Add a `Population` column, then Divide by it | The title says per 100,000, and changing a population recolours |
 | Labels: names and values, then type a new value | The label changes and stays in the middle of its unit |
 | A larger label size | Fewer labels, none crossing a border |
-| A coordinate in degrees and minutes, such as `15 25 S` | The point in the middle of the map |
+| A coordinate in degrees and minutes, such as `6 12 S` | The point in the middle of the map |
 | A box with west larger than east | OK is greyed out, with a message |
 | A location map, made smaller, then a larger extent | It keeps its new size and place |
 | Markers, then a larger or smaller extent | The markers stay on their places |
@@ -213,16 +218,33 @@ A checklist for trying every part, and for testers.
 | A point or box map over a border | The note names the neighbours not on this computer; Download... offers them |
 | LibreOffice in Indonesian, or `LOCATIONMAPS_LANGUAGE=id` (see [translations/README.md](translations/README.md)) | Windows, legend, credit and grid letters in Indonesian; `6 12 LS` and `106.8 BT` are understood |
 
+## About the boundaries
+
+The boundaries in Location Maps are simplified copies of their source data, made for maps in documents and
+presentations, not for measuring or for legal use.
+
+- **What simplifying does.** The source files hold millions of points along borders and coasts. To keep the files small
+  and the maps quick to draw, points that change a shape very little are removed and coordinates are rounded.
+  Within a country, neighbouring areas keep the same shared border, so no gaps or overlaps appear between them. Each
+  country is simplified on its own, so where two countries meet their borders can show small gaps or overlaps.
+- **What it means for a map.** Borders and coasts can sit away from their true position, most visibly on maps of small
+  areas. Very small islands and rocks can be left out. Areas measured on the simplified shapes differ from the official
+  ones; the area column of a thematic map's table keeps the value given by the source.
+- **Not an official delimitation.** The boundaries and names shown, and the designations used, on maps made with this
+  extension do not imply official endorsement or acceptance by its authors or by the data providers. For legal,
+  cadastral or survey work, use the official source.
+
+Each map's credit line names its source and says that it is simplified.
+
 ## Known limits
 
-- 306 countries and territories. 92 of them, mostly small islands and territories, have the outline only, because
-  FieldMaps has no admin areas below the country for them. 12 are left out for now: Canada, Ethiopia, Sudan, Somalia,
-  Tanzania and six more because their borders do not meet closely enough after simplifying, and Antarctica
-  ([COUNTRIES.md](COUNTRIES.md#left-out)). A location map there shows only the grid.
-- Boundaries are simplified for a map of the whole country. On a map of one small area, borders are coarse: in
-  Indonesia, a kecamatan's area can change by up to 78%. Rocks and islets smaller than the simplification can be dropped.
-- Downloads come from a GitHub Release that is not published yet. Until it is, a download shows an error message.
-  Downloading from the real release has not been tested.
+- 318 countries and territories ([COUNTRIES.md](COUNTRIES.md)). 93 of them, mostly small islands and territories,
+  have the outline only, because FieldMaps has no admin areas below the country for them.
+- Boundaries are simplified for a map of the whole country, so on a map of one small area borders are coarse.
+  Indonesia is simplified less (250 m) so that a kab/kota or kecamatan still looks right; even so, the area of a
+  kecamatan on a small island can change by up to 44%. Rocks and islets smaller than the simplification can be dropped.
+- Downloads come from the GitHub Release `packs-2026.12`. While the repository is private, GitHub refuses them and a
+  download shows an error message.
 - Downloaded countries stay on the computer. To remove them, delete `locationmaps/packs` in the LibreOffice user profile.
 - Languages: English and Bahasa Indonesia. Names of admin levels (Province, District) and number separators stay English.
   The texts on a map are in the language in use when it was last drawn.
@@ -256,8 +278,11 @@ A checklist for trying every part, and for testers.
 ## Credits
 
 This product includes color specifications and designs developed by Cynthia Brewer (http://colorbrewer.org/).
-Boundaries: [FieldMaps](https://fieldmaps.io/data) edge-matched humanitarian boundaries, with data from UN CODs,
-geoBoundaries, the U.S. Department of State and OpenStreetMap, under the
+Boundaries of every country except Indonesia: [FieldMaps](https://fieldmaps.io/data) edge-matched humanitarian
+boundaries, with data from UNOCHA, geoBoundaries, the U.S. Department of State and OpenStreetMap, under the
 [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The boundary files are simplified
 from that data and stay under the same licence. Each map's credit line names the agency behind its country, as does
-[COUNTRIES.md](COUNTRIES.md). Indonesia: Badan Pusat Statistik (BPS - Statistics Indonesia), through the UN COD.
+[COUNTRIES.md](COUNTRIES.md).
+
+Boundaries of Indonesia: Badan Informasi Geospasial (BIG), release 2026-06-01, simplified, for non-commercial use
+only. Codes are BPS (Statistics Indonesia) codes.

@@ -24,11 +24,12 @@ Sisipkan peta lokasi untuk wilayah administratif, koordinat, atau kotak batas, a
 tabel yang mewarnainya. Isi tabelnya dan peta akan mengikuti.
 
 Di Calc atau Writer, pilih Sisipkan > Peta Lokasi, atau tombol peta di samping Sisipkan Bagan. Klik kanan pada peta
-untuk pengaturannya. Peta tematik, yang diwarnai dari tabel, hanya bisa di Calc. Indonesia sudah ikut dalam ekstensi,
-sampai admin 3; 305 negara dan wilayah lainnya diunduh saat pertama kali dipilih.
+untuk pengaturannya. Peta tematik, yang diwarnai dari tabel, hanya bisa di Calc. Indonesia sudah disertakan dalam ekstensi,
+hingga tingkat admin 3; 317 negara dan wilayah lainnya diunduh saat pertama kali dipilih.
 
-Batas wilayah: FieldMaps, batas wilayah kemanusiaan yang diselaraskan di perbatasan (UN COD, geoBoundaries, U.S.
-Department of State, OpenStreetMap), ODbL 1.0, disederhanakan.
+Batas wilayah: FieldMaps, batas wilayah kemanusiaan yang diselaraskan di perbatasan (UNOCHA, geoBoundaries, U.S.
+Department of State, OpenStreetMap), ODbL 1.0, disederhanakan. Indonesia: Badan Informasi Geospasial (BIG), hanya untuk
+penggunaan nonkomersial, disederhanakan.
 Produk ini memuat spesifikasi dan desain warna yang dikembangkan oleh Cynthia Brewer (http://colorbrewer.org/).
 
 ## menu.insert
@@ -497,13 +498,16 @@ Hanya gradasi yang aman bagi buta warna
 Balik urutan warna
 
 ## settings.label_fit
-Sembunyikan label yang tidak muat di dalam unitnya
+Sembunyikan label yang tidak muat
 
 ## settings.scalebar
 Skala batang
 
 ## settings.north
 Arah utara
+
+## settings.neighbours
+Tampilkan wilayah tetangga
 
 ## settings.help.limits
 Pisahkan dengan titik koma, misalnya 10; 50; 100
@@ -512,7 +516,7 @@ Pisahkan dengan titik koma, misalnya 10; 50; 100
 Nilai di bawah dan di atasnya mendapat warna berbeda
 
 ## settings.help.title
-Kosongkan untuk memakai judul kolom, dan judul akan mengikuti judul kolom
+Kosongkan agar judul otomatis mengikuti judul kolom
 
 ## settings.help.divide
 Misalnya kolom luas untuk kepadatan, atau kolom jumlah penduduk yang Anda tambahkan untuk angka per penduduk
@@ -542,7 +546,7 @@ Batas kelas harus berupa angka, dipisahkan dengan titik koma.
 Masukkan 1 sampai {most} batas kelas.
 
 ## settings.note.no_ramp
-Tidak ada gradasi yang cocok dengan saringan ini, jadi semua ditampilkan.
+Tidak ada gradasi yang cocok dengan filter ini, jadi semua ditampilkan.
 
 ## settings.note.no_numbers
 Kolom ini tidak berisi angka. Untuk teks, pilih Nilai unik.

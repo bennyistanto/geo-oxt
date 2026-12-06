@@ -28,10 +28,11 @@ the table that colours it. Fill in the table and the map follows.
 
 In Calc or Writer, choose Insert > Location Map, or the map button next to Insert Chart. Right-click a map for its
 settings. Thematic maps, coloured from a table, work in Calc. Indonesia comes with the extension, down to admin level
-3; 305 more countries and territories are downloaded when first chosen.
+3; 317 more countries and territories are downloaded when first chosen.
 
-Boundaries: FieldMaps edge-matched humanitarian boundaries (UN CODs, geoBoundaries, U.S. Department of State,
-OpenStreetMap), ODbL 1.0, simplified. This product includes color specifications and designs developed by Cynthia Brewer (http://colorbrewer.org/).
+Boundaries: FieldMaps edge-matched humanitarian boundaries (UNOCHA, geoBoundaries, U.S. Department of State,
+OpenStreetMap), ODbL 1.0, simplified. Indonesia: Badan Informasi Geospasial (BIG), for non-commercial use only,
+simplified. This product includes color specifications and designs developed by Cynthia Brewer (http://colorbrewer.org/).
 
 ## menu.insert
 > In the Insert menu, below Chart.
@@ -529,6 +530,9 @@ Scale bar
 
 ## settings.north
 North arrow
+
+## settings.neighbours
+Show neighbours
 
 ## settings.help.limits
 Separate with semicolons, for example 10; 50; 100

@@ -15,15 +15,15 @@ berbahasa Inggris, lihat [translations/README.md](translations/README.md). Menu 
 bahasa Inggris, dengan perkiraan nama Indonesianya di dalam kurung. Nama Indonesia itu belum kami periksa di LibreOffice
 berbahasa Indonesia, jadi bisa sedikit berbeda.
 
-**Negara.** Indonesia sudah ikut dalam ekstensi. Negara lain diunduh saat pertama kali dipilih, setelah Anda setuju
+**Negara.** Indonesia sudah disertakan dalam ekstensi. Negara lain diunduh saat pertama kali dipilih, setelah Anda setuju
 (lihat [Mengunduh negara](#mengunduh-negara)). Daftar lengkapnya ada di [COUNTRIES.md](COUNTRIES.md).
 
 ## Memasang atau memperbarui
 
 1. Simpan pekerjaan Anda di LibreOffice.
 2. Buka Calc, lalu **Tools > Extensions** (Alat > Ekstensi), dan tekan **Add** (Tambah).
-3. Pilih `location-maps-2026.12.oxt`. Selama berkas ini belum diterbitkan untuk diunduh, buat sendiri dari repositori
-   dengan `python extensions/location-maps/tools/build_oxt.py`; hasilnya ada di `extensions/location-maps/dist/`.
+3. Pilih `location-maps-2026.12.oxt`, yang diunduh dari [rilis](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12). Untuk membuatnya sendiri dari repositori,
+   jalankan `python extensions/location-maps/tools/build_oxt.py`; hasilnya ada di `extensions/location-maps/dist/`.
 4. Jika versi lama sudah terpasang, LibreOffice bertanya apakah akan menggantinya. Jawab ya.
 5. Mulai ulang LibreOffice saat diminta.
 
@@ -42,9 +42,10 @@ negara, dan hanya setelah bertanya.
 Pilih **Sisipkan > Peta Lokasi...**, atau tombol peta di samping Sisipkan Bagan. Jendela pertama menanyakan apa yang
 ingin Anda petakan:
 
-![Apa yang ingin Anda petakan?](examples/chooser.png)
+![Apa yang ingin Anda petakan?](examples/id/chooser.png)
 
-Gambar-gambar di panduan ini diambil dengan teks berbahasa Inggris dan peta Zambia. Isinya sama dalam bahasa Indonesia.
+Gambar-gambar di panduan ini dibuat oleh `tools/screenshots.py` dengan ekstensi berbahasa Indonesia, di LibreOffice
+dengan tema gelap.
 
 ### Peta lokasi: wilayah administratif, koordinat, atau kotak batas
 
@@ -52,7 +53,7 @@ Menunjukkan letak sesuatu: tempat itu berwarna merah, wilayah sekitarnya, grid d
 batang. Di Calc, peta digambar di lembar yang sedang dibuka, pada sel yang dipilih. Di Writer, peta masuk ke dalam teks
 di posisi kursor dan ikut bergeser bersama teks. Peta lokasi tidak punya tabel dan tidak berubah dengan sendirinya.
 
-![Peta lokasi di halaman Writer, di antara dua baris teks](examples/location_writer.png)
+![Peta lokasi Sleman di halaman Writer, di antara dua baris teks](examples/id/location_writer.png)
 
 | Tampilkan | Yang Anda isi | Yang ditampilkan peta |
 |---|---|---|
@@ -76,20 +77,20 @@ perlu.
 Pakai titik koma di antara bagian-bagiannya jika angka Anda memakai koma desimal. Huruf arah LU, LS, BT, dan BB dipahami
 saat ekstensi berbahasa Indonesia; N, S, E, dan W selalu dipahami. Pilih satu simbol (lingkaran, persegi, segitiga,
 belah ketupat, bintang, atau teks saja) dan satu warna untuk semuanya. Label diletakkan di samping simbolnya, dengan
-latar terang, dan nama wilayah memberi tempat untuknya. Penanda di luar peta tidak digambar. **Catatan** adalah teks Anda
+latar terang, dan nama wilayah otomatis bergeser memberi ruang untuknya. Penanda di luar peta tidak digambar. **Catatan** adalah teks Anda
 sendiri di bawah peta, misalnya sumber data atau penafian. Penanda dan catatan disimpan bersama peta, jadi tetap ada
 setiap kali pengaturan diubah.
 
-![Penanda di Ndola dan Livingstone di sekitar Lusaka, dengan catatan](examples/location_markers.png)
+![Penanda di Bandar Lampung, Bandung, dan Semarang di sekitar Jakarta, dengan catatan](examples/id/location_markers.png)
 
-![Jendela peta lokasi](examples/location_dialog.png)
+![Jendela peta lokasi](examples/id/location_dialog.png)
 
 Untuk memperbesar, memperkecil, atau mengubah apa pun nanti, buka pengaturannya dengan tiga cara yang sama seperti untuk
 peta tematik (di bawah). Jendela yang sama muncul lagi, dan **OK** menggambar ulang peta di tempat dan ukurannya.
 
 | Kabupaten, 3 kali ukurannya | Titik, selebar 25 km | Kotak, 2 kali ukurannya |
 |---|---|---|
-| ![Chibombo](examples/location_admin.png) | ![Lusaka](examples/location_point.png) | ![Kotak](examples/location_box.png) |
+| ![Sleman](examples/id/location_admin.png) | ![Jakarta](examples/id/location_point.png) | ![Bali](examples/id/location_box.png) |
 
 Garis wilayah sekitar mengikuti lebar peta: provinsi untuk peta di atas 400 km, kabupaten/kota untuk 100 sampai 400 km,
 dan tingkat ketiga di bawah 100 km. Di luar negara yang ada di komputer ini, peta berwarna abu-abu. Di bawah peta titik
@@ -112,7 +113,7 @@ unduhan menunjukkan letaknya.
 
 1. Pilih negara, tingkat, wilayah, dan nama kolom datanya. **Wilayah** bisa dipilih mulai dari admin 2.
 
-   ![Jendela sisipkan peta tematik](examples/dialog.png)
+   ![Jendela sisipkan peta tematik](examples/id/dialog.png)
 
 2. Tekan **Sisipkan**. Lembar baru muncul, dengan tabel di kiri dan peta di kanan.
 3. Ketik atau tempel nilai di kolom terakhir. Peta dan legenda akan mengikuti.
@@ -143,11 +144,12 @@ di setiap kelas, dan berubah saat Anda memilih. **Terapkan** menggambar ulang pe
 | Balik urutan warna | Membalik urutan warna |
 | Unit tanpa data, Latar | Arsiran, abu-abu, atau putih. Putih, abu-abu muda, atau tanpa latar |
 | Label, Ukuran label | Tidak ada, nama, nilai, atau nama dan nilai, dari 5 sampai 10 pt |
-| Sembunyikan label yang tidak muat di dalam unitnya | Aktif sejak awal. Jika dimatikan, semua label tampil, walau melewati batas wilayah |
+| Sembunyikan label yang tidak muat | Aktif sejak awal. Jika dimatikan, semua label tampil, walau melewati batas wilayah |
 | Judul | Jika kosong, mengikuti judul kolom. Apa pun yang diketik di sini tetap dipakai |
 | Skala batang, Arah utara | Skala batang aktif dan arah utara mati sejak awal. Utara selalu di atas di setiap peta |
+| Tampilkan wilayah tetangga | Aktif sejak awal: peta diberi bingkai, dengan wilayah lain di negara yang sama berwarna krem muda, negara lain krem lebih tua dengan garis batas setebal garis tepi peta tetapi berwarna abu-abu, dan laut biru pucat. Tidak satu pun warna ini dipakai untuk "tanpa data". Jika dimatikan, hanya unit yang digambar, tanpa bingkai |
 
-![Jendela pengaturan](examples/settings.png)
+![Jendela pengaturan](examples/id/settings.png)
 
 ### Cara kerja metode di sini
 
@@ -187,12 +189,13 @@ Pilih **Label** di pengaturan. Nama diambil dari kolom **Nama**, jadi Anda bisa 
 yang ditampilkan peta, sudah dibagi jika Anda membaginya. Setiap label diletakkan di bagian unitnya yang paling lebar,
 dan hanya tampil jika muat di dalamnya, setengah huruf dari batas wilayah. Label berwarna putih di atas warna gelap.
 
-Pada peta seluruh Zambia dengan 116 kabupatennya, 55 nama muat pada ukuran 5 pt. Satu provinsi punya cukup ruang untuk
-nama dan nilai pada 7 pt.
+Pada peta Jawa Barat di bawah, dengan 27 unit admin 2, nama dan nilai muat pada ukuran 7 pt di 16 unit. Kota-kota kecil,
+seperti Kota Bogor dan Kota Bandung, tidak berlabel.
 
-![Provinsi Northern dengan nama dan nilai](examples/labels.png)
+![Jawa Barat dengan nama dan nilai](examples/id/labels.png)
 
-Nilai di gambar ini adalah bagian luas setiap kabupaten terhadap luas provinsinya, dihitung dari kolom luas di tabel.
+Nilai di gambar ini adalah bagian luas setiap kabupaten dan kota terhadap luas provinsinya, dihitung dari kolom luas di
+tabel.
 
 ## Memetakan kolom lain
 
@@ -233,16 +236,36 @@ Daftar periksa untuk mencoba setiap bagian, juga untuk penguji.
 | Peta titik atau kotak yang melewati perbatasan | Catatan menyebut negara tetangga yang belum ada di komputer ini; Unduh... menawarkannya |
 | LibreOffice berbahasa Inggris, atau `LOCATIONMAPS_LANGUAGE=en` | Jendela, legenda, keterangan sumber, dan huruf grid dalam bahasa Inggris; `6 12 S` dan `106.8 E` dipahami |
 
+## Tentang batas wilayah
+
+Batas wilayah di Location Maps adalah salinan yang disederhanakan dari data sumbernya, dibuat untuk peta di dokumen dan
+presentasi, bukan untuk pengukuran atau keperluan hukum.
+
+- **Apa yang dilakukan penyederhanaan.** Berkas sumber memuat jutaan titik di sepanjang batas wilayah dan garis pantai.
+  Agar berkas tetap kecil dan peta cepat digambar, titik yang hampir tidak mengubah bentuk dihapus dan koordinat
+  dibulatkan. Di dalam satu negara, wilayah yang bertetangga tetap berbagi batas yang sama, jadi tidak muncul celah atau
+  tumpang tindih. Setiap negara disederhanakan sendiri-sendiri, jadi di perbatasan dua negara bisa tampak celah atau
+  tumpang tindih kecil.
+- **Artinya bagi peta.** Batas wilayah dan garis pantai bisa bergeser dari letak sebenarnya, paling terlihat pada peta
+  wilayah kecil. Pulau dan karang yang sangat kecil bisa tidak digambar. Luas yang diukur dari bentuk yang disederhanakan
+  berbeda dari luas resmi; kolom luas di tabel peta tematik tetap memakai nilai dari sumbernya.
+- **Bukan penetapan batas resmi.** Batas wilayah dan nama yang ditampilkan, serta sebutan yang dipakai, pada peta buatan
+  ekstensi ini tidak berarti pengesahan atau penerimaan resmi oleh pembuatnya maupun oleh penyedia data. Untuk keperluan
+  hukum, pertanahan, atau survei, pakai sumber resminya.
+
+Keterangan sumber di setiap peta menyebut sumbernya dan menyatakan bahwa batasnya disederhanakan.
+
 ## Batasan yang diketahui
 
-- 306 negara dan wilayah. 92 di antaranya, kebanyakan pulau kecil dan wilayah seberang laut, hanya punya garis batas
-  negara, karena FieldMaps tidak punya wilayah administratif di bawah tingkat negara untuk mereka. 12 belum disertakan:
-  Kanada, Etiopia, Sudan, Somalia, Tanzania, dan enam lainnya karena batas wilayahnya tidak cukup rapat bertemu setelah
-  disederhanakan, serta Antarktika ([COUNTRIES.md](COUNTRIES.md#left-out)). Peta lokasi di sana hanya menampilkan grid.
-- Batas wilayah disederhanakan untuk peta seluruh negara. Pada peta satu wilayah kecil, batasnya kasar: di Indonesia,
-  luas sebuah kecamatan bisa berubah sampai 78%. Karang dan pulau kecil yang lebih kecil dari penyederhanaan bisa hilang.
-- Unduhan berasal dari GitHub Release yang belum diterbitkan. Selama belum diterbitkan, unduhan menampilkan pesan
-  galat. Mengunduh dari rilis yang sebenarnya belum diuji.
+- 318 negara dan wilayah ([COUNTRIES.md](COUNTRIES.md)). 93 di antaranya, kebanyakan pulau kecil dan wilayah seberang
+  laut, hanya punya garis batas negara, karena FieldMaps tidak punya wilayah administratif di bawah tingkat negara untuk
+  mereka.
+- Batas wilayah disederhanakan untuk peta seluruh negara, jadi pada peta satu wilayah kecil batasnya kasar. Indonesia
+  lebih sedikit disederhanakan (250 m) agar peta satu kabupaten/kota atau kecamatan tetap terlihat baik; meski begitu,
+  luas kecamatan di pulau kecil bisa berubah sampai 44%. Karang dan pulau kecil yang lebih kecil dari penyederhanaan
+  bisa hilang.
+- Unduhan berasal dari GitHub Release `packs-2026.12`. Selama repositori masih privat, GitHub menolaknya dan unduhan
+  menampilkan pesan galat.
 - Negara yang sudah diunduh tetap ada di komputer. Untuk menghapusnya, hapus `locationmaps/packs` di profil pengguna
   LibreOffice.
 - Bahasa: Inggris dan Indonesia. Nama tingkat administratif (Province, District) tetap dalam bahasa Inggris, dan angka
@@ -264,10 +287,10 @@ Daftar periksa untuk mencoba setiap bagian, juga untuk penguji.
   mana pun.
 - Lebih dari 12 nilai berbeda dengan Nilai unik: nilai yang paling sering tetap punya warnanya, sisanya berbagi warna
   abu-abu sebagai "lainnya".
-- Berkas XLSX tetap hidup di LibreOffice. Tampilannya di Excel belum diuji, dan Excel tidak akan mewarnai ulang.
-- Salinan lembar bukan peta hidup yang kedua. Sisipkan peta baru saja.
+- Berkas XLSX tetap terhubung (dinamis) di LibreOffice. Tampilannya di Excel belum diuji, dan Excel tidak akan mewarnai ulang.
+- Salinan lembar bukan peta dinamis kedua yang terhubung ke tabel. Sisipkan peta baru saja.
 - Berkas yang dibuka tersembunyi oleh makro tidak disambungkan kembali.
-- Mengubah pengaturan menggambar ulang peta, jadi suntingan tangan di dalam grup peta hilang.
+- Mengubah pengaturan menggambar ulang peta, jadi suntingan manual di dalam grup peta akan hilang.
 - Label tetap pada ukurannya saat peta diperkecil atau diperbesar. Label mana yang muat dihitung ulang saat nilai atau
   pengaturan berubah lagi.
 - Letak label memakai aturan kami sendiri, bukan mesin penempatan kartografi. Label yang tidak muat disembunyikan, tidak
@@ -281,8 +304,11 @@ berkas yang sudah disimpan tetap ada sebagai bentuk biasa.
 ## Kredit
 
 Produk ini memuat spesifikasi dan desain warna yang dikembangkan oleh Cynthia Brewer (http://colorbrewer.org/).
-Batas wilayah: batas wilayah kemanusiaan [FieldMaps](https://fieldmaps.io/data) yang sudah diselaraskan di
-perbatasannya (edge-matched), dengan data dari UN COD, geoBoundaries, U.S. Department of State, dan OpenStreetMap, di
-bawah [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Berkas batas wilayah ini
-disederhanakan dari data tersebut dan tetap berlisensi sama. Keterangan sumber di setiap peta menyebut lembaga di balik
-negaranya, begitu pula [COUNTRIES.md](COUNTRIES.md). Indonesia: Badan Pusat Statistik (BPS), melalui UN COD.
+Batas wilayah semua negara kecuali Indonesia: batas wilayah kemanusiaan [FieldMaps](https://fieldmaps.io/data) yang
+sudah diselaraskan di perbatasannya (edge-matched), dengan data dari UNOCHA, geoBoundaries, U.S. Department of State,
+dan OpenStreetMap, di bawah [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Berkas
+batas wilayah ini disederhanakan dari data tersebut dan tetap berlisensi sama. Keterangan sumber di setiap peta menyebut
+lembaga di balik negaranya, begitu pula [COUNTRIES.md](COUNTRIES.md).
+
+Batas wilayah Indonesia: Badan Informasi Geospasial (BIG), rilis 2026-06-01, disederhanakan, hanya untuk penggunaan
+nonkomersial. Kodenya adalah kode BPS (Badan Pusat Statistik).

@@ -1,13 +1,14 @@
 # Geo-related extension for LibreOffice
 
 LibreOffice extensions for maps and geographic data, written in Python. They install like any other extension
-(`.oxt`), need nothing else on the computer, and do not use the internet.
+(`.oxt`) and need nothing else on the computer. Location Maps uses the internet only to download a country's
+boundaries, and only after asking.
 
 ## Extensions
 
 | Extension | What it does | Status |
 |---|---|---|
-| [Location Maps](extensions/location-maps/) | Location maps of an admin area, a coordinate or a bounding box, and thematic maps coloured from a Calc table | Version 2026.12, for testing. Calc and Writer (thematic maps in Calc), 306 countries and territories, English and Bahasa Indonesia |
+| [Location Maps](extensions/location-maps/) | Location maps of an admin area, a coordinate or a bounding box, and thematic maps coloured from a Calc table | Version 2026.12, for testing. Calc and Writer (thematic maps in Calc), 318 countries and territories, English and Bahasa Indonesia |
 
 More extensions are planned (geo functions for Calc, a GeoPackage attribute editor, vector import into Draw). They will
 appear here when there is something to try.
@@ -17,15 +18,16 @@ appear here when there is something to try.
 Choose **Insert > Location Map...** in Calc or Writer and answer one question: what would you like to map?
 
 - **An admin area, a coordinate or a bounding box.** A location map with the place in red among its neighbours, a grid
-  of degrees, area names, your own markers and note, a title, a north arrow and a scale bar. In Calc and Writer. Coordinates can be typed as `-15.4167`, `15.4167 S`
-  or `15°25'00"S`.
+  of degrees, area names, your own markers and note, a title, a north arrow and a scale bar. In Calc and Writer. Coordinates can be typed as `-6.2`, `6.2 S`
+  or `6°12'00"S` (`6.2 LS` in Indonesian).
 - **A thematic map,** in Calc. A new sheet with a table of admin units and a map beside it. Type or paste values and the map
   recolours. Settings work like a GIS: single symbol, unique values or graduated classes, seven classification methods,
-  ColorBrewer colour ramps, labels, and values divided by area or by a population column you add.
+  ColorBrewer colour ramps, labels, and values divided by area or by a population column you add. The map sits in a
+  frame with the rest of the country and the neighbouring countries around it.
 
 | Location map | Thematic map |
 |---|---|
-| ![Chibombo district in Zambia, shown in red among its neighbours](extensions/location-maps/examples/location_admin.png) | ![Northern province of Zambia with district names and values](extensions/location-maps/examples/labels.png) |
+| ![Sleman regency in Indonesia, shown in red among its neighbours](extensions/location-maps/examples/location_admin.png) | ![Jawa Barat province of Indonesia with regency and city names and values](extensions/location-maps/examples/labels.png) |
 
 Impress and Draw are not supported yet, because LibreOffice 26.2.4.1 crashes when closing them after a script has
 added text ([tdf#174787](https://bugs.documentfoundation.org/show_bug.cgi?id=174787), [details](extensions/location-maps/README.md#where-it-works)).
@@ -35,7 +37,7 @@ their table when the file is opened again with the extension installed.
 
 ### Install
 
-1. Build `location-maps-2026.12.oxt` (see below). There is no download yet.
+1. Download `location-maps-2026.12.oxt` from the [release](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12), or build it (see below).
 2. In LibreOffice, choose **Tools > Extensions**, press **Add**, choose the file, and restart LibreOffice.
 
 Tested with LibreOffice 26.2.4.1 on Windows 11. Older versions and other systems have not been tried.
@@ -61,10 +63,13 @@ file layout and a macro interface.
 ### Data
 
 Boundaries come from the [FieldMaps edge-matched humanitarian boundaries](https://fieldmaps.io/data), which use each
-country's UN Common Operational Dataset (COD) where there is one and geoBoundaries elsewhere, fitted so neighbours meet.
-They are simplified for maps by `tools/build_pack.py`, at levels 0 to 3. Indonesia ships with the extension. 305 more
+country's boundaries from UNOCHA where there are some and geoBoundaries elsewhere, fitted so neighbours meet.
+Indonesia is the exception: it comes from Badan Informasi Geospasial (BIG), the national mapping agency, release
+2026-06-01, with BPS codes, and may be used for non-commercial purposes only.
+They are simplified for maps by `tools/build_pack.py`, at levels 0 to 3: fine for documents and presentations,
+not for measuring or legal use ([About the boundaries](extensions/location-maps/README.md#about-the-boundaries)). Indonesia ships with the extension. 317 more
 countries and territories are downloaded the first time they are used, after the user agrees, from a GitHub Release
-(`packs-2026.12`, not published yet). The list, sizes and the 12 areas left out are in
+(`packs-2026.12`, not published yet). The list and sizes are in
 [COUNTRIES.md](extensions/location-maps/COUNTRIES.md).
 
 ## Versions
@@ -81,7 +86,7 @@ extensions/
     packs/      simplified boundaries, one gzipped GeoJSON file per country and level
     tools/      build the .oxt, the boundary packs, the icons and the colour ramps
     tests/      unit tests and checks in a real LibreOffice
-    examples/   pictures and a sample spreadsheet
+    examples/   pictures (Indonesian ones in examples/id/) and a sample spreadsheet
 ```
 
 ## Author
@@ -93,9 +98,12 @@ Benny Istanto
 
 [Mozilla Public License 2.0](LICENSE).
 
-- Boundaries: FieldMaps, UN CODs, geoBoundaries, U.S. Department of State, OpenStreetMap, under the
-  [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The simplified boundary files in
-  `packs/` and the release are derived from that data and are under the ODbL 1.0 too, not the MPL. Each map's credit
-  line names the agency behind its country. Indonesia: Badan Pusat Statistik (BPS - Statistics Indonesia).
+- Boundaries of every area except Indonesia: FieldMaps, UNOCHA, geoBoundaries, U.S. Department of State,
+  OpenStreetMap, under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The
+  simplified boundary files in the release are derived from that data and are under the ODbL 1.0 too, not the MPL.
+  Each map's credit line names the agency behind its country.
+- Boundaries of Indonesia (`packs/idn_*`, shipped with the extension): Badan Informasi Geospasial (BIG), release
+  2026-06-01, for non-commercial use only. They are not under the MPL or the ODbL. Codes are BPS (Statistics
+  Indonesia) codes, matched to BIG's Kemendagri codes through the BPS-Kemendagri relation table.
 - This product includes color specifications and designs developed by Cynthia Brewer (http://colorbrewer.org/).
   The ColorBrewer licence is in `extensions/location-maps/src/LICENSE-ColorBrewer.txt`.

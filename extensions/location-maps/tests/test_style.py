@@ -179,3 +179,9 @@ def test_divided_values_in_scheme():
     values = st.divided([10, 20, 30, 40, 5], [1, 2, 3, 0, 1], 1)
     sch = st.Scheme(values, {"classes": 3, "method": "equal"})
     assert sch.missing == 1 and sum(sch.counts) == 4
+
+
+def test_neighbours_are_on_unless_switched_off():
+    assert st.complete(None)["neighbours"] is True
+    assert st.complete({"neighbours": 0})["neighbours"] is False
+    assert st.complete({"scalebar": True})["neighbours"] is True  # maps saved before the setting get neighbours

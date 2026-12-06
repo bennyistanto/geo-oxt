@@ -477,9 +477,12 @@ with office(build(), screen) as (ctx, desk):
         return next((h for h, t in screen.windows().items() if t == "Insert thematic map"), None)
 
     def sheets_after(before):
-        for _ in range(40):
+        """The sheet names once a new sheet and its map are there. The sheet comes first and the map can take several
+        seconds more (Indonesia at adm1: over 10 s), during which LibreOffice does not answer the menus."""
+        drawn = len(maps(d3))
+        for _ in range(240):
             time.sleep(0.25)
-            if len(d3.Sheets.ElementNames) > before:
+            if len(d3.Sheets.ElementNames) > before and len(maps(d3)) > drawn:
                 break
         return d3.Sheets.ElementNames
 

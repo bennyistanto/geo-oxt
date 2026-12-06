@@ -22,7 +22,7 @@ FIELDS = (  # name, control. The order is the order of choosing. Each has the te
     ("scheme", "ListBox"), ("method", "ListBox"), ("classes", "ListBox"), ("limits", "Edit"), ("middle", "Edit"),
     ("hue", "ListBox"), ("palette", "ListBox"), ("safe", "CheckBox"), ("reverse", "CheckBox"), ("nodata", "ListBox"),
     ("background", "ListBox"), ("labels", "ListBox"), ("label_size", "ListBox"), ("label_fit", "CheckBox"),
-    ("title", "Edit"), ("scalebar", "CheckBox"), ("north", "CheckBox"))
+    ("title", "Edit"), ("scalebar", "CheckBox"), ("north", "CheckBox"), ("neighbours", "CheckBox"))
 GAP_AFTER = ("per", "colour", "middle", "reverse", "background", "label_fit")  # small gaps between the groups of choices
 
 
@@ -106,6 +106,7 @@ class SettingsDialog(unohelper.Base, XItemListener, XTextListener, XActionListen
         self.get("title").setText(s["title"])
         self.get("scalebar").setState(int(s["scalebar"]))
         self.get("north").setState(int(s["north"]))
+        self.get("neighbours").setState(int(s["neighbours"]))
         self._fill_colours()
         self.get("reverse").setState(int(s["reverse"]))
         self.get("middle").setText(f"{s['middle']:.10g}")
@@ -169,6 +170,7 @@ class SettingsDialog(unohelper.Base, XItemListener, XTextListener, XActionListen
         s["label_fit"] = bool(self.get("label_fit").getState())
         s["title"] = self.get("title").getText().strip()
         s["scalebar"], s["north"] = bool(self.get("scalebar").getState()), bool(self.get("north").getState())
+        s["neighbours"] = bool(self.get("neighbours").getState())
         s["column_index"] = self._chosen("column")
         s["column"] = dict(self.columns)[s["column_index"]]
         colour = self._chosen("colour")

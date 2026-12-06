@@ -22,8 +22,15 @@ from .style import Scheme, complete, divided, per_title, short, slots
 
 PREFIX = "LocationMap_"
 WIDTH, HEIGHT = 16000, 16000   # 1/100 mm, the box the map is fitted into
-LINE = {0: (60, 0x000000), 1: (35, 0x333333)}  # border width and colour by level
+LINE = {0: (25, 0x222222), 1: (15, 0x555555)}  # border width (1/100 mm) and colour by level: country, province
 GREY, INK = 0x9A9A9A, 0x222222
+# Around a thematic map: the room between the units and the frame, and the colours of what is not data. None of them
+# is a "no data" colour (hatched, 0xD0D0D0 or white), so the neighbours never read as units without a value
+NEAR = 900
+SEA = 0xF2F7FA
+# (fill, line colour, line width): the rest of the country, thin; other countries, their borders as wide as the
+# outline of the mapped area (LINE[0]) but grey, so the mapped area's black outline still stands out
+HOME, ABROAD = (0xEAE7DF, 0xC4BFB4, 8), (0xD5CFC1, 0x8E8879, LINE[0][0])
 PAPER = {"white": 0xFFFFFF, "grey": 0xF2F2F2, "none": None}
 MARGIN = 400
 EXTRA_COLUMNS = 60  # columns beside the table that can be mapped
@@ -80,7 +87,7 @@ def _text(doc, page, text, x, y, w, size, bold=False):
     return s
 
 
-def _label(doc, page, x, y, size):
+def _label(doc, page, x, y, size, text="-", font=None):
     """A text that grows from its middle, centred on (x, y)."""
     s = _shape(doc, page, "TextShape", x - 5, y - 5, 10, 10)  # it only grows, so start small
     s.TextAutoGrowWidth = s.TextAutoGrowHeight = True
@@ -88,7 +95,7 @@ def _label(doc, page, x, y, size):
     s.TextLeftDistance = s.TextRightDistance = s.TextUpperDistance = s.TextLowerDistance = 0
     s.TextHorizontalAdjust = uno.Enum("com.sun.star.drawing.TextHorizontalAdjust", "CENTER")
     s.TextVerticalAdjust = uno.Enum("com.sun.star.drawing.TextVerticalAdjust", "CENTER")
-    _relabel(s, "-", size, _font(doc))
+    _relabel(s, text, size, font or _font(doc))
     return s
 
 
@@ -96,12 +103,19 @@ FONTS = {CALC: ("CellStyles", "Default"), WRITER: ("ParagraphStyles", "Standard"
 
 
 def _font(doc):
-    """The font of the document's default style, so maps look like the rest of the document."""
+    """The font of the document's default style, so maps look like the rest of the document. Asked once per command
+    (see core.cached): each answer takes LibreOffice about 15 ms, and a map has dozens of texts."""
+    key = ("font", id(doc))
+    if core._cache is not None and key in core._cache:
+        return core._cache[key]
     try:
         family, name = FONTS[app(doc)]
-        return doc.StyleFamilies.getByName(family).getByName(name).CharFontName
+        font = doc.StyleFamilies.getByName(family).getByName(name).CharFontName
     except Exception:
-        return "Liberation Sans"
+        font = "Liberation Sans"
+    if core._cache is not None:
+        core._cache[key] = font
+    return font
 
 
 def _add(doc, page, shape):
@@ -228,6 +242,12 @@ def _draw(ctx, doc, page, packs, name, info, style, left, top):
             names.append((shape, key))
         return shape
 
+    later = []  # areas, drawn last and moved down to where they belong, as in _compose_location
+
+    def draw_later(rings, key, look):
+        later.append((page.Count, len(made), rings, key, look))
+        made.append(None)
+
     paper = add(_shape(doc, page, "RectangleShape", left, top, WIDTH + 2 * MARGIN, 1000), f"background:{len(info['styles'])}")
     paper.LineStyle = NO_LINE
     colour = PAPER.get(style["background"], 0xFFFFFF)
@@ -240,19 +260,32 @@ def _draw(ctx, doc, page, packs, name, info, style, left, top):
     if style["north"]:
         _north(doc, page, x0 + WIDTH - 500, top + 250, add)
 
-    frame = core.Frame([f["geometry"] for f in feats], x0, y0, WIDTH, HEIGHT)
-    frame.x += (WIDTH - frame.width) / 2
+    near = NEAR if style["neighbours"] else 0  # room around the units, inside the frame, where the neighbours show
+    frame = core.Frame([f["geometry"] for f in feats], x0 + near, y0 + near, WIDTH - 2 * near, HEIGHT - 2 * near)
+    frame.x += (WIDTH - 2 * near - frame.width) / 2
+    bounds = (x0, y0, x0 + WIDTH, y0 + frame.height + 2 * near)
+    credits = [_credit(pack["pack"])]
+    if near:
+        sea = add(_shape(doc, page, "RectangleShape", x0, y0, WIDTH, bounds[3] - y0), "frame:fill")
+        sea.LineStyle, sea.FillStyle, sea.FillColor = NO_LINE, SOLID, SEA
+        view = place.around(frame, bounds)
+        world = core.world()
+        borders = []
+        if _context(view, world["features"], draw_later, iso, borders) and not _credited(world["pack"], [pack["pack"]]):
+            credits.append(_credit(world["pack"]))
+        if area:  # the rest of the country, and its provinces
+            others = [f for f in core.pack(packs, iso, 1)["features"] if f["properties"]["code"] != area]
+            _context(view, others, draw_later, iso, borders)
+        for key, r in borders:
+            draw_later(r, f"context:border:{key}", (NO_FILL, ABROAD[2], ABROAD[1], None))
     drawn = {}
     for f in feats:
         drawn[f["properties"]["code"]] = r = frame.rings(f["geometry"])
-        s = add(_polygon(doc, page, r), f["properties"]["code"])
-        s.LineWidth, s.LineColor = 10, GREY
+        draw_later(r, f["properties"]["code"], (None, 10, GREY, None))
     outer = 1 if area else 0
     for up in range(max(min(level - 1, 1), outer), outer - 1, -1):  # heavier borders of the levels above, outline last
         for f in core.select(core.pack(packs, iso, up), area):
-            s = add(_polygon(doc, page, frame.rings(f["geometry"])), f"border:{f['properties']['code']}")
-            s.FillStyle = NO_FILL
-            s.LineWidth, s.LineColor = LINE[0 if up == outer else up]
+            draw_later(frame.rings(f["geometry"]), f"border:{f['properties']['code']}", (NO_FILL, *LINE[0 if up == outer else up], None))
     if style["labels"] != "none":  # the key keeps the room the label has inside its unit, to hide it when it does not fit
         high = style["label_size"] * POINT * 1.2 * (2 if style["labels"] == "both" else 1)
         for code, r in drawn.items():
@@ -260,7 +293,7 @@ def _draw(ctx, doc, page, packs, name, info, style, left, top):
             room = max(0, room - style["label_size"] * POINT)  # half a letter clear of the border on each side
             add(_label(doc, page, x, yy, style["label_size"]), f"text:{round(room)}:{code}")
 
-    y = y0 + frame.height + 400
+    y = bounds[3] + 400
     room = slots(style) + 1 if slots(style) else 0  # one more for "no data". Single symbol has no legend
     beside = style["symbology"] == "unique"  # category names can be long, so they go beside their box
     per_row = 4 if beside else max(1, room) if room <= 7 else math.ceil(room / 2)
@@ -280,9 +313,21 @@ def _draw(ctx, doc, page, packs, name, info, style, left, top):
     else:
         length = 0
     src = pack["pack"]
-    credit = _credit(src)
-    end = add(_text(doc, page, credit, x0, y, WIDTH - (length + 800 if length else 0), 7), "credit")
+    end = add(_text(doc, page, "\n".join(dict.fromkeys(credits)), x0, y, WIDTH - (length + 800 if length else 0), 7), "credit")
     paper.setSize(Size(WIDTH + 2 * MARGIN, int(y + max(end.Size.Height, 500) + 300 - top)))
+    if near:
+        edge = add(_shape(doc, page, "RectangleShape", x0, y0, WIDTH, bounds[3] - y0), "frame")
+        edge.FillStyle, edge.LineColor, edge.LineWidth = NO_FILL, INK, 20
+    for k, (z, slot, rings, key, (fill, width, line, colour)) in enumerate(later):
+        s = _polygon(doc, page, rings)
+        if fill is not None:
+            s.FillStyle = fill
+        if colour is not None:
+            s.FillColor = colour
+        s.LineWidth, s.LineColor = width, line
+        s.ZOrder = z + k
+        made[slot] = s
+        names.append((s, key))
 
     bag = ctx.ServiceManager.createInstanceWithContext("com.sun.star.drawing.ShapeCollection", ctx)
     for s in made:
@@ -640,6 +685,28 @@ OUTSIDE, LAND, RED, DARK_RED = 0xEDEDED, 0xFBFAF6, 0xE31A1C, 0xB00000
 GRID_LINE, GRID_TEXT, NAME_INK = 0xA9BDCF, 0x5B7186, 0x555555
 
 
+def _context(view, feats, draw_later, home, borders):
+    """Areas around a thematic map, pale and without data, cut to its frame. The rest of the mapped country (key home,
+    or features without a key: its own provinces) is lighter than other countries. Other countries are filled here and
+    their (key, rings) added to borders, to draw their wide borders above the rest of the country, which would
+    otherwise cover half of each line. Returns how many were drawn."""
+    seen, n = view.seen(), 0
+    for f in feats:
+        p = f["properties"]
+        if seen is not None and "box" in p and not place.overlaps(p["box"], seen):
+            continue
+        r = view.rings(f["geometry"])
+        if r:
+            key = p.get("key") or p["code"]
+            if p.get("key", home) == home:
+                draw_later(r, f"context:{key}", (SOLID, HOME[2], HOME[1], HOME[0]))
+            else:
+                draw_later(r, f"context:{key}", (SOLID, 0, ABROAD[0], ABROAD[0]))
+                borders.append((key, r))
+            n += 1
+    return n
+
+
 def _levels(packs, iso):
     """The admin levels on disk for one country."""
     return sorted({core.pack_name(p)[1] for f in core.folders(packs) if f.is_dir() for p in f.glob(f"{iso}_adm[0-9].geojson.gz")})
@@ -672,6 +739,12 @@ def default_title(packs, p):
     if p["show"] == "point":
         return p["point_label"] or place.point_title(*p["point"])
     return t("map.area_of_interest")
+
+
+def _credited(src, others):
+    """Whether the credit of another pack on the map already names src's source under the same licence: the world
+    outlines are FieldMaps' (ODbL), and so are most countries' own packs."""
+    return any(o.get("source", "").startswith(src.get("source") or "?") and o.get("license") == src.get("license") for o in others)
 
 
 def _credit(src):
@@ -776,6 +849,15 @@ def _compose_location(ctx, doc, page, holder, packs, name, info, params, left, t
             names.append((shape, key))
         return shape
 
+    # Areas are drawn last and then moved down to where they belong. A text shape on a page with large polygons takes
+    # LibreOffice tens of milliseconds more to lay out, so the names, grid and labels go first: whole-country maps of
+    # Indonesia were seconds slower the other way round.
+    later = []  # (page index it belongs at, index in made, rings, key, (fill, fill colour, line colour, line width))
+
+    def draw_later(rings, key, look):
+        later.append((page.Count, len(made), rings, key, look))
+        made.append(None)
+
     paper = add(_shape(doc, page, "RectangleShape", left, top, WIDTH + 2 * MARGIN, 1000), f"background:{len(info['styles'])}")
     paper.LineStyle = NO_LINE
     colour = PAPER.get(p["background"], 0xFFFFFF)
@@ -804,8 +886,19 @@ def _compose_location(ctx, doc, page, holder, packs, name, info, params, left, t
     lon0, lat0 = view.centre()
     wide, high = view.span()
     seen = (lon0 - wide, lat0 - high, lon0 + wide, lat0 + high)
-    units, credits = [], []
-    for iso, (box, adm0) in _outlines(packs).items():
+    units, credits, used, from_world = [], [], [], False
+    outlines = _outlines(packs)
+    world = core.world()
+    for f in world["features"]:  # neighbours without packs on disk: their outline only, drawn first, under the others
+        if f["properties"]["key"] in outlines or not place.overlaps(f["properties"]["box"], seen):
+            continue
+        r = view.rings(f["geometry"])
+        if r:
+            draw_later(r, f"unit:{f['properties']['code']}", (SOLID, LAND, 0xBDBDBD, 8))
+            draw_later(r, f"border:{f['properties']['code']}", (NO_FILL, None, 0x444444, 35))
+            units.append((f["properties"], r))
+            from_world = True
+    for iso, (box, adm0) in outlines.items():
         if not place.overlaps(box, seen):
             continue
         levels = _levels(packs, iso)
@@ -818,8 +911,7 @@ def _compose_location(ctx, doc, page, holder, packs, name, info, params, left, t
         for f in core.pack(packs, iso, level)["features"]:
             r = view.rings(f["geometry"])
             if r:
-                s = add(_polygon(doc, page, r), f"unit:{f['properties']['code']}")
-                s.FillStyle, s.FillColor, s.LineColor, s.LineWidth = SOLID, LAND, 0xBDBDBD, 8
+                draw_later(r, f"unit:{f['properties']['code']}", (SOLID, LAND, 0xBDBDBD, 8))
                 units.append((f["properties"], r))
                 drawn = True
         if not drawn:
@@ -828,13 +920,14 @@ def _compose_location(ctx, doc, page, holder, packs, name, info, params, left, t
             for f in core.pack(packs, iso, up)["features"]:
                 r = view.rings(f["geometry"])
                 if r:
-                    s = add(_polygon(doc, page, r), f"border:{f['properties']['code']}")
-                    s.FillStyle, s.LineColor, s.LineWidth = NO_FILL, 0x8C8C8C, 15 + 10 * (up == 1)
+                    draw_later(r, f"border:{f['properties']['code']}", (NO_FILL, None, 0x8C8C8C, 15 + 10 * (up == 1)))
         r = view.rings(adm0["features"][0]["geometry"])
         if r:
-            s = add(_polygon(doc, page, r), f"border:{adm0['features'][0]['properties']['code']}")
-            s.FillStyle, s.LineColor, s.LineWidth = NO_FILL, 0x444444, 35
+            draw_later(r, f"border:{adm0['features'][0]['properties']['code']}", (NO_FILL, None, 0x444444, 35))
         credits.append(_credit(adm0["pack"]))
+        used.append(adm0["pack"])
+    if from_world and not _credited(world["pack"], used):
+        credits.append(_credit(world["pack"]))
 
     taken = []  # boxes that names must keep clear of: (left, top, right, bottom)
 
@@ -870,8 +963,7 @@ def _compose_location(ctx, doc, page, holder, packs, name, info, params, left, t
     if p["show"] == "admin":
         r = view.rings(target["geometry"])
         if r:
-            s = add(_polygon(doc, page, r), "target")
-            s.FillStyle, s.FillColor, s.FillTransparence, s.LineColor, s.LineWidth = SOLID, RED, 60, DARK_RED, 45
+            draw_later(r, "target", (SOLID, RED, DARK_RED, 45))
     elif p["show"] == "box":
         r = view.rings({"type": "Polygon", "coordinates": [place.box_ring(*p["box"])]})
         if r:
@@ -881,8 +973,7 @@ def _compose_location(ctx, doc, page, holder, packs, name, info, params, left, t
     if p["show"] == "point":
         px, py = view.point(*p["point"])
         if p["point_label"]:
-            lab = _label(doc, page, px, py, 8)
-            _relabel(lab, p["point_label"], 8, font)
+            lab = _label(doc, page, px, py, 8, p["point_label"], font)
             lab.CharWeight, lab.CharColor = 150.0, DARK_RED
             lab.setPosition(Point(round(px + 260), round(py - lab.Size.Height / 2)))
             taken.append(box_of(lab))
@@ -896,7 +987,7 @@ def _compose_location(ctx, doc, page, holder, packs, name, info, params, left, t
             continue
         label = None
         if text:
-            label = _label(doc, page, mx, my, 7)
+            label = _label(doc, page, mx, my, 7, "-", font)
             label.TextLeftDistance = label.TextRightDistance = 40
             _relabel(label, text, 7, font)
             label.CharColor = INK
@@ -914,8 +1005,7 @@ def _compose_location(ctx, doc, page, holder, packs, name, info, params, left, t
         for props, r in units:
             mine = target is not None and props["code"] == target["properties"]["code"]
             x, yy, room = core.label_spot(r, size * POINT * 1.2)
-            s = _label(doc, page, x, yy, size + mine)
-            _relabel(s, props["name"], size + mine, font)
+            s = _label(doc, page, x, yy, size + mine, props["name"], font)
             if mine:
                 s.CharWeight = 150.0
                 s.CharColor = INK
@@ -968,7 +1058,7 @@ def _compose_location(ctx, doc, page, holder, packs, name, info, params, left, t
         bar = add(_shape(doc, page, "RectangleShape", x0 + WIDTH - length, yb, length, 60), "scalebar")
         bar.FillStyle, bar.FillColor, bar.LineStyle = SOLID, 0x333333, NO_LINE
         add(_text(doc, page, text, x0 + WIDTH - length, yb + 100, length, 7), "scalelabel")
-    credit = "\n".join(credits) or t("map.no_boundaries")
+    credit = "\n".join(dict.fromkeys(credits)) or t("map.no_boundaries")
     room = WIDTH - (length + 800 if p["scalebar"] else 0)
     yc = yb
     if p["note"]:  # the user's own text, above the credit
@@ -976,6 +1066,17 @@ def _compose_location(ctx, doc, page, holder, packs, name, info, params, left, t
         yc = yb + note.Size.Height + 150
     end = add(_text(doc, page, credit, x0, yc, room, 7), "credit")
     paper.setSize(Size(WIDTH + 2 * MARGIN, int(max(yc + end.Size.Height, yb + 500) + 300 - top)))
+
+    for k, (z, slot, rings, key, (fill, colour, line, width)) in enumerate(later):
+        s = _polygon(doc, page, rings)
+        s.FillStyle, s.LineColor, s.LineWidth = fill, line, width
+        if colour is not None:
+            s.FillColor = colour
+        if key == "target":
+            s.FillTransparence = 60
+        s.ZOrder = z + k  # the shapes before it in later are already in place
+        made[slot] = s
+        names.append((s, key))
 
     if holder is None:
         bag = ctx.ServiceManager.createInstanceWithContext("com.sun.star.drawing.ShapeCollection", ctx)

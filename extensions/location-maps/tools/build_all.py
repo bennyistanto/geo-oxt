@@ -3,6 +3,7 @@
     python build_all.py SURVEY_JSON SOURCE_ROOT OUT_DIR REPORT_JSON [--max-level 3] [--workers 4] [--only zmb ...]
 
 SOURCE_ROOT/<iso> keeps the fetched shapefiles (outside the repository: they are large). OUT_DIR receives the packs.
+Indonesia's source folder is written by prepare_big.py (BIG), not fetched; it is built at TOLERANCE["idn"].
 REPORT_JSON records, per country, the levels built, the tolerance, the checks build_pack.py printed, and the size,
 SHA-256 and extent of every pack. Countries already built are skipped, so the run can be resumed.
 """
@@ -19,6 +20,10 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 lock = threading.Lock()
+# Areas built at a fixed tolerance rather than "auto" (width / 2800). Indonesia comes from BIG (prepare_big.py) and is
+# drawn down to kecamatan in maps 25 km wide; "auto" gives it 1,810 m, which makes those maps crude. 250 m was chosen
+# by comparing 2,000 to 25 m on Jakarta, Sleman, Bali and the whole country.
+TOLERANCE = {"idn": "250"}
 
 
 def bbox(path):
@@ -56,7 +61,7 @@ def one(iso, entry, src_root, out, max_level):
     for old in src.glob(f"{iso}_admin[0-9].*"):  # only the wanted levels, as build_pack takes every file it finds
         if int(old.name[len(iso) + 6]) > max_level:
             old.unlink()
-    ok, text = run([HERE / "build_pack.py", iso, src, out, "--tolerance", "auto"], log)
+    ok, text = run([HERE / "build_pack.py", iso, src, out, "--tolerance", TOLERANCE.get(iso, "auto")], log)
     if not ok:
         return {"status": "build failed", "reason": text.strip().splitlines()[-1] if text.strip() else "?", "log": log}
     tol = re.search(r"tolerance (\d+) m", text)

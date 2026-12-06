@@ -24,7 +24,7 @@ FILLS = {0xC6DBEF: "fill.light_blue", 0x6BAED6: "fill.blue", 0xC7E9C0: "fill.lig
 DEFAULT = {"symbology": "graduated", "scheme": "seq", "classes": 5, "method": "quantile", "limits": [], "middle": 0.0, "palette": "Blues",
            "reverse": False, "colour": 0xC6DBEF, "column": None, "column_index": None, "nodata": "hatch", "background": "white",
            "divide": None, "divide_index": None, "per": 1, "labels": "none", "label_size": 6, "label_fit": True,
-           "title": "", "scalebar": True, "north": False}
+           "title": "", "scalebar": True, "north": False, "neighbours": True}
 PER = (1, 100, 1000, 10000, 100000)  # what a divided value is given per, for example per 100,000 people
 LABELS = {k: f"labels.{k}" for k in ("none", "names", "values", "both")}
 LABEL_SIZES = (5, 6, 7, 8, 9, 10)  # points
@@ -57,7 +57,7 @@ def complete(style):
     s["label_size"] = int(s["label_size"]) if s["label_size"] in LABEL_SIZES else 6
     s["label_fit"] = bool(s["label_fit"])
     s["title"] = str(s["title"] or "").strip()  # empty: the column header
-    s["scalebar"], s["north"] = bool(s["scalebar"]), bool(s["north"])
+    s["scalebar"], s["north"], s["neighbours"] = bool(s["scalebar"]), bool(s["north"]), bool(s["neighbours"])
     if s["divide"] is None and s["divide_index"] is None or s["symbology"] != "graduated":
         s["divide"] = s["divide_index"] = None  # dividing only makes sense for numbers in classes
     fitting = palettes(s["scheme"], min(slots(s), MOST[s["scheme"]]))

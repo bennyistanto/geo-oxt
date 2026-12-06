@@ -2,17 +2,12 @@
 import math
 import re
 
-from .core import RADIUS, laea, middle, rings
+from .core import DEGREE, MIN_RING, MIN_STEP, RADIUS, laea, middle, ring_bounds, rings, thinned, too_small
 from .i18n import t
 
 ASPECT = 0.75           # height / width of the map area of a location map
-DEGREE = RADIUS * math.pi / 180  # metres in a degree along a great circle
 KINDS = {"admin": "chooser.admin", "point": "chooser.point", "box": "chooser.box"}  # text keys, see i18n.py
 AROUND = {"admin": (1, 1.5, 2, 3, 5), "box": (1, 1.5, 2, 3, 5), "point": (2, 5, 10, 25, 50, 100, 250, 500, 1000)}
-# Rings smaller than MIN_RING across are left out, and vertices closer than MIN_STEP to the last one kept are skipped
-# (page units, 1/100 mm). A whole-country map of Indonesia has 10,294 rings, 84% under 0.1 mm across: thinner than the
-# border lines around them, and slow to draw.
-MIN_RING, MIN_STEP = 10, 3
 STEPS = (0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 15, 30)  # grid spacing in degrees
 
 
@@ -201,7 +196,12 @@ def extent(kind, around, geometry=None, point=None, box=None):
         project = laea(*point)
         w = max(around, 0.1) * 1000
         return project, 0.0, 0.0, w, w * ASPECT
-    pts = [p for r in rings(geometry) for p in r] if kind == "admin" else box_ring(*box)
+    if kind == "admin":  # thinned to a thousandth of the area's size: the extent barely moves, and it is much quicker
+        w, s, e, n = bounds(geometry)
+        step = max(n - s, (e - w) * math.cos(math.radians(min(abs(s), abs(n))))) * DEGREE / 1000
+        pts = [p for r in rings(geometry) for p in thinned(r, step)]
+    else:
+        pts = box_ring(*box)
     lons, lats = [p[0] for p in pts], [p[1] for p in pts]
     project = laea(*middle(lons, lats))
     xy = [project(*p[:2]) for p in pts]
@@ -286,11 +286,32 @@ class View:
         px, py = self.project(lon, lat)
         return self.x + (px - self.x0) * self.scale, self.y + (self.y1 - py) * self.scale
 
+    def seen(self):
+        """(west, south, east, north) in degrees that holds the whole map with room to spare, or None where that is hard
+        to say (maps across the 180th meridian, near a pole, or wider than 40 degrees)."""
+        if not hasattr(self, "_seen"):
+            lon0, lat0 = self.centre()
+            wide, high = self.span()
+            box = (lon0 - wide, lat0 - high, lon0 + wide, lat0 + high)
+            self._seen = box if wide <= 40 and abs(lat0) + high <= 80 and -180 <= box[0] and box[2] <= 180 else None
+        return self._seen
+
     def rings(self, geometry):
-        """The rings of a geometry on the page, cut to the map area. Empty when it lies outside."""
-        out = []
+        """The rings of a geometry on the page, cut to the map area. Empty when it lies outside.
+
+        Rings far outside the map or too small to see are left out before they are projected, and so are vertices too
+        close to the last one kept. The checks on the page below are the exact ones."""
+        out, seen, step = [], self.seen(), MIN_STEP / 2 / self.scale
         for ring in rings(geometry):
-            pts = [self.point(*p[:2]) for p in ring]
+            b = ring_bounds(ring)
+            if seen is not None and (b[2] < seen[0] or b[0] > seen[2] or b[3] < seen[1] or b[1] > seen[3]):
+                continue
+            if too_small(b, self.scale, MIN_RING):
+                continue
+            ring = thinned(ring, step)
+            if seen is None and self._beyond(ring):
+                continue  # on the far side of the earth, where the projection wraps it around the whole map
+            pts = [self.point(p[0], p[1]) for p in ring]
             xs, ys = [p[0] for p in pts], [p[1] for p in pts]
             if max(xs) < self.box[0] or min(xs) > self.box[2] or max(ys) < self.box[1] or min(ys) > self.box[3]:
                 continue
@@ -306,6 +327,17 @@ class View:
             if len(kept) > 2:
                 out.append(kept)
         return out
+
+    def _beyond(self, ring):
+        """A ring with a vertex over 90 degrees from the middle of the projection. No map here is that wide, and the
+        far half of the earth projects as a ring around the near half, so such a ring would cover the whole map."""
+        lon0, lat0 = getattr(self.project, "origin", self.centre())
+        s0, c0 = math.sin(math.radians(lat0)), math.cos(math.radians(lat0))
+        for lon, lat in ((p[0], p[1]) for p in ring):
+            p = math.radians(lat)
+            if s0 * math.sin(p) + c0 * math.cos(p) * math.cos(math.radians(lon - lon0)) < 0:
+                return True
+        return False
 
     def scale_bar(self):
         return scale_bar(self.width, self.scale)
@@ -363,6 +395,15 @@ class View:
         return out, step
 
 
+def around(frame, box):
+    """A View with the projection and scale of a core.Frame, covering box (left, top, right, bottom) on the page: what
+    lies around a thematic map, cut to its frame, lines up with the units the Frame placed."""
+    s, (x0, y0, x1, y1) = frame.scale, box
+    w, h = (x1 - x0) / s, (y1 - y0) / s
+    left, up = frame.x0 - (frame.x - x0) / s, frame.y1 + (frame.y - y0) / s
+    return View(frame.project, left + w / 2, up - h / 2, w, h, x0, y0, x1 - x0)
+
+
 def scale_bar(width, scale):
     """A round length close to a fifth of the map width: (text, page units)."""
     target = width / scale / 5  # metres
@@ -390,10 +431,12 @@ def bounds(geometry):
 
 
 def level_names(catalogue, iso, levels):
-    """{level: "Admin 2 (116 units)"}, with the everyday name when the catalogue has one."""
+    """{level: "Admin 2 (116 units)"}, with the everyday name when the catalogue has one, starting with a capital letter
+    (the data has "province (provinsi)" as well as "Province")."""
     known = catalogue.get("countries", {}).get(iso, {}).get("levels", {})
     out = {}
     for n, count in levels.items():
         name = (known.get(str(n)) or {}).get("name")
+        name = name and name[:1].upper() + name[1:]
         out[n] = t("location.level_named", name=name, n=n, count=count) if name else t("location.level_plain", n=n, count=count)
     return out
