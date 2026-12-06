@@ -8,10 +8,9 @@ figures and thematic maps in Calc, Writer and Impress. Location maps work in Cal
 - **Status:** version 2026.12 installs in LibreOffice 26.2 and works in Calc and Writer (see [Where it works](#where-it-works)), for the 318 countries and territories in [COUNTRIES.md](COUNTRIES.md). It makes location maps (an area,
   a point or a box) and thematic maps with map settings like a GIS
 - **How to use it:** [HOWTO.md](HOWTO.md) covers installing, making and changing maps, downloads, limits and removing it (in Indonesian: [HOWTO.id.md](HOWTO.id.md))
-- **Versions:** the year and month of the release, `YYYY.MM`, tagged `vYYYY.MM` in git. A second release in the same month
-  adds a number, as in `2026.12.1`. Versions 0.1.0 to 0.3.0 came before this scheme. LibreOffice installs 2026.12 over a 0.x
-  version as an update, and refuses to put 0.x back over it (checked with `unopkg` and 0.4.0 on 26.2.4.1)
-- **Merged in on 2026-12-04:** the former `pcode-matcher` and `map-inserter` projects
+- **Download:** `location-maps-2026.12.oxt` from the [release](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12)
+- **Versions:** the year and month of the release, `YYYY.MM`. Each release has two git tags: `location-maps-YYYY.MM` for the
+  `.oxt` and `packs-YYYY.MM` for the boundary packs. A second release in the same month adds a number, as in `2026.12.1`
 
 ## Where it works
 
@@ -64,35 +63,40 @@ Each map's credit line names its source and says that it is simplified.
 
 ## Parts
 
-| Part | What it does |
-|---|---|
-| **Boundary packs** | Simplified FieldMaps boundaries and names, prepared once per country and level, then downloaded by the extension |
-| **Map and table** | Draws the units, creates the table, recolours when values change |
-| **Name matching** | Links pasted place names to units, with review of weak matches |
-| **Backdrop** | Puts OSM or satellite imagery behind the map, or inserts a plain basemap |
+| Part | What it does | Status |
+|---|---|---|
+| **Boundary packs** | Simplified boundaries and names, one file per country and level. Indonesia ships inside the extension; the other areas are downloaded when first used | In 2026.12 |
+| **Thematic maps** | Draw the units, create the table, recolour when values change | In 2026.12, Calc only |
+| **Location maps** | Show an admin area, a point or a box on its country, with markers and a note | In 2026.12, Calc and Writer |
+| **Name matching** | Link pasted place names to units, with review of weak matches | Planned |
+| **Backdrop** | Put OSM or satellite imagery behind the map, or insert a plain basemap | Planned |
 
-## First release
+## Roadmap
 
-- Done in 2026.12: boundary packs for 318 countries and territories, adm0 to adm3, from FieldMaps' edge-matched data (Indonesia from BIG),
-  downloaded when first used
-- Insert a map and its table in Calc, for a full country or one parent area
-- Done in 0.2.0: symbology (single, unique, graduated), seven classification methods, ColorBrewer ramps, live legend
-- Done in 0.3.0: labels with names, values or both, and dividing by another column (per km², per 100,000 people)
-- Colour classes, legend, hatching for missing values, source and date line
-- Done in 2026.12: location maps of an admin area, a coordinate or a bounding box, with grid, names, markers, a note,
-  title, north arrow and scale bar. Thematic maps got a title of their own and a north arrow
-- Done in 2026.12: thematic maps in a frame, with the rest of the country and the neighbouring countries around the
-  units in plain colours (a "Show neighbours" setting, on by default). Neighbouring countries come from a world outline
-  file inside the extension, so they show even when their own packs were never downloaded
-- Location maps: a country inset, a draggable box
+**In 2026.12, the first published release:**
 
-## Second release
+- Boundary packs for 318 countries and territories, adm0 to adm3, from FieldMaps' edge-matched data (Indonesia from
+  BIG, inside the extension), the others downloaded when first used
+- A thematic map and its table in Calc, for a full country or one parent area
+- Symbology (single, unique, graduated), seven classification methods, ColorBrewer ramps and a live legend
+- Labels with names, values or both, and dividing by another column, per km² or per 100,000 people
+- Hatching for missing values, a title, a north arrow, a scale bar and a credit line with the source
+- Location maps of an admin area, a coordinate or a bounding box, with grid, names, markers, a note, title, north arrow
+  and scale bar
+- Thematic maps in a frame, with the rest of the country and the neighbouring countries around the units in plain
+  colours (a "Show neighbours" setting, on by default). Neighbouring countries come from a world outline file inside the
+  extension, so they show even when their own packs were never downloaded
+- English and Bahasa Indonesia
 
-- Thematic maps in Writer and Impress as an embedded spreadsheet
+**Next:**
+
+- Location maps: a country inset, and a box that can be dragged
+- Thematic maps in Writer and Impress as an embedded spreadsheet. Test that by hand first: double-click, edit a value,
+  click out
 - Location maps in Impress and Draw, once LibreOffice no longer crashes there (see above)
 - Name matching: from adm1 down, with a score, a review dialog, and memory of confirmed matches
 
-## Later
+**Later:**
 
 - Backdrop, with the view set by admin area, typed box, centre and zoom, or dragging, then locked
 - Reopen a locked map and change it
@@ -147,7 +151,8 @@ python extensions/location-maps/tools/prepare_big.py C:/TEMP/big/bataswilayah_ke
 python extensions/location-maps/tools/build_pack.py idn C:/TEMP/big_src extensions/location-maps/packs --tolerance 250
 ```
 
-`survey_cod.py` and `fetch_cod.py` fetch UNOCHA's boundaries (COD-AB) from HDX instead, as the first builds did. They are kept for comparison.
+`build_all.py` fetches UNOCHA's boundaries (COD-AB) from HDX with `fetch_cod.py` for any area whose source folder is
+missing, so run `split_fieldmaps.py` first: it writes the same layout. `survey_cod.py` lists what HDX has.
 
 **The 2026.12 build** (measured on 2026-12-06 from `build_all.py`'s report, `check_packs.py` and the catalogue):
 
@@ -170,21 +175,21 @@ python extensions/location-maps/tools/build_pack.py idn C:/TEMP/big_src extensio
   15 m²). Among areas with subnational levels the worst are Tanzania (7.7 mm: a speck of a ward 59 km from the ward
   itself in the source, dropped), the Republic of Korea (3.7 mm: rocks of under 0.001 km², 13 km offshore) and Saint
   Lucia (3.2 mm).
-- Shapes across the 180th meridian are cut there. Before that fix, simplifying made parts of Fiji and Russia wrap round
-  the globe; a scan of every pack now finds none.
+- Shapes across the 180th meridian, as in Fiji and Russia, are cut there so simplifying cannot wrap them round the
+  globe; a scan of every pack finds none that does.
 
 Only the finest level is simplified, then merged upwards, so borders coincide at every level. Source shapes that are not
 valid are repaired first. After rounding, borders are cleaned once more within 1 m; a unit that this would shrink below
 half its area (an islet, or a sliver that simplifying left of a unit smaller than the tolerance) keeps its own shape,
 cut out of its neighbours. `check_packs.py` judges the result. Levels below the deepest one that nests by code are left out rather than guessed at.
 
-**Indonesia, as shipped (250 m tolerance)**
+### Indonesia, as shipped (250 m tolerance)
 
 Indonesia does not come from FieldMaps. Its packs are built from the kecamatan boundaries of Badan Informasi Geospasial
 (BIG), the national mapping agency, release 2026-06-01, which may be used for non-commercial purposes only.
 `tools/prepare_big.py` turns BIG's kecamatan into a source folder for `build_pack.py`: rows with the same BPS kecamatan
-code become one unit, kab/kota, provinces and the country are merged from them so levels nest exactly, and names are
-written as in the earlier packs ("Kota Jakarta Selatan", "Sleman"). Codes are "ID" + the BPS code, matched to BIG's
+code become one unit, kab/kota, provinces and the country are merged from them so levels nest exactly, and kab/kota
+names are written as "Kota Jakarta Selatan" for a city and "Sleman" for a regency. Codes are "ID" + the BPS code, matched to BIG's
 Kemendagri codes through the BPS-Kemendagri relation table. The tolerance is 250 m at every level rather than the
 1,810 m that Indonesia's width would give, so that a map of one kab/kota or kecamatan still looks right (compared at
 1,000, 500, 250, 100 and 50 m on Jakarta).
@@ -211,7 +216,7 @@ Measured on 2026-12-06 from the files in `packs/` and `build_pack.py`'s report.
   overlap by 98, 22 and 17 km² (FieldMaps' own Indonesia: 195, 21 and 26 km²).
 - Python reads the largest file, adm3, in about 0.53 s, in miniforge's Python and in LibreOffice's.
 
-**World outlines (3 km tolerance)**
+### World outlines (3 km tolerance)
 
 `src/pythonpath/locationmaps/world.geojson.gz` holds the outline of every area, so that thematic maps can show the
 neighbouring countries and location maps can draw a neighbour whose packs were never downloaded. It is built by
@@ -246,8 +251,9 @@ point or box map it offers the countries that overlap the extent.
   leaves nothing behind and shows the reason.
 - Only the pack files are requested, from the `base_url` in `catalogue.json`. No other data is sent.
 - Checked on 2026-12-05 with a local web server standing in for GitHub, in the location and thematic windows
-  (`tests/test_download.py` and a LibreOffice run). The release `packs-2026.12` was published on 2026-12-06; while the repository
-  is private, GitHub refuses anonymous downloads, so downloading from it has not been tested.
+  (`tests/test_download.py` and a LibreOffice run). The release `packs-2026.12` was published on 2026-12-06 with all
+  820 packs. On 2026-12-07 a request without signing in for one of them got HTTP 200, but a download from it through the
+  extension has not been tested yet.
 
 ## Map and table in Calc
 
@@ -284,20 +290,20 @@ editing a value recolours the map. Without it, the map is a fixed picture.
 What the checks confirm, on Windows with LibreOffice 26.2.4:
 
 - Indonesia's 514 regencies and cities are inserted as a thematic map, table and all, in 6.9 to 7.5 s with the frame and
-  neighbours (four headless runs on 2026-12-06, through the macro interface; 6.5 to 6.8 s in three runs of `tools/screenshots.py`), 5.1 to 5.6 s without them (three runs; 11.3
-  to 11.5 s before the drawing was made faster the same day). One province's regencies take about 2 s. The map is one
+  neighbours (four headless runs on 2026-12-06, through the macro interface; 6.5 to 6.8 s in three runs of
+  `tools/screenshots.py`), 5.1 to 5.6 s without them (three runs). One province's regencies take about 2 s. The map is one
   group that moves together.
 - A thematic map's frame shows the rest of the country and the neighbouring countries in plain colours that no "no
   data" choice uses, cut to the frame (checked on Indonesia, Kalimantan Barat, Nusa Tenggara Timur and Papua).
 - Location maps of Indonesia, timed the same way (three runs each): the whole country 2.7 to 5.5 s, DKI Jakarta 1.0 to
-  1.3 s, 25 km around Jakarta 2.9 to 3.3 s (13 to 14, 2.1 and 5.0 s before). Islets under 0.1 mm across in print, and
-  vertices within 0.03 mm of the last one kept, are left out of the drawing; names, labels and the grid are drawn before the areas, which
-  LibreOffice lays out faster.
+  1.3 s, 25 km around Jakarta 2.9 to 3.3 s. Islets under 0.1 mm across in print, and vertices within 0.03 mm of the
+  last one kept, are left out of the drawing; names, labels and the grid are drawn before the areas, which LibreOffice
+  lays out faster.
 - Typing a value updates the map in under 50 ms. Formulas work too.
 - Empty cells and text are hatched as "no data". The column header is the map title.
 - The link survives inserted rows, undo and redo, and works again after reopening an ODS or XLSX file.
 - One undo removes a whole inserted map, and one undo reverts a change of settings.
-- Maps made with 0.1.0 accept the new settings. Settings survive saving as ODS and XLSX.
+- Settings survive saving as ODS and XLSX.
 - Divided values follow both columns. A divisor of 0 or an empty divisor counts as no data.
 - A label shows only when it fits inside its unit, follows its value, and stays centred when the value changes.
 - A location map puts a district, a point or a box in the middle of its frame at the chosen extent, cuts every area to the
@@ -342,15 +348,13 @@ where downloads go, then in the ones it ships with.
 Either one alone is fine. The extension names shapes without recording it for undo. The bug has not been reported yet.
 
 **Test profiles must have updates off.** On 2026-12-05, a test run with a temporary profile made LibreOffice update its own
-installation from 26.2.3.2 to 26.2.4.1. `tests/office.py` now switches updates off before every start.
+installation from 26.2.3.2 to 26.2.4.1. `tests/office.py` switches updates off before every start.
 
-## First steps
+## Next steps
 
-1. Done: build one boundary pack and measure it.
-2. Done: draw it in Calc with its table.
-3. Done: package it as an `.oxt`, add map settings (0.2.0), labels and dividing (0.3.0), location maps, translations and downloads of 318 countries and territories (2026.12).
-4. Test the embedded map in Writer and Impress by hand: double-click, edit a value, click out.
-5. Write to the CalcMap author about a licence and a shared pack format.
+1. Download a country from the published `packs-2026.12` inside LibreOffice, and check it against the catalogue (so far
+   only tested against a local server; see [Downloads](#downloads)).
+2. Submit 2026.12 to the [LibreOffice Extensions site](https://extensions.libreoffice.org/).
 
 Before name matching:
 

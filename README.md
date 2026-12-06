@@ -8,7 +8,7 @@ boundaries, and only after asking.
 
 | Extension | What it does | Status |
 |---|---|---|
-| [Location Maps](extensions/location-maps/) | Location maps of an admin area, a coordinate or a bounding box, and thematic maps coloured from a Calc table | Version 2026.12, for testing. Calc and Writer (thematic maps in Calc), 318 countries and territories, English and Bahasa Indonesia |
+| [Location Maps](extensions/location-maps/) | Location maps of an admin area, a coordinate or a bounding box, and thematic maps coloured from a Calc table | Version 2026.12. Calc and Writer (thematic maps in Calc), 318 countries and territories, English and Bahasa Indonesia |
 
 More extensions are planned (geo functions for Calc, a GeoPackage attribute editor, vector import into Draw). They will
 appear here when there is something to try.
@@ -68,25 +68,28 @@ Indonesia is the exception: it comes from Badan Informasi Geospasial (BIG), the 
 2026-06-01, with BPS codes, and may be used for non-commercial purposes only.
 They are simplified for maps by `tools/build_pack.py`, at levels 0 to 3: fine for documents and presentations,
 not for measuring or legal use ([About the boundaries](extensions/location-maps/README.md#about-the-boundaries)). Indonesia ships with the extension. 317 more
-countries and territories are downloaded the first time they are used, after the user agrees, from a GitHub Release
-(`packs-2026.12`, not published yet). The list and sizes are in
+countries and territories are downloaded the first time they are used, after the user agrees, from the GitHub Release
+[`packs-2026.12`](https://github.com/bennyistanto/geo-oxt/releases/tag/packs-2026.12). The list and sizes are in
 [COUNTRIES.md](extensions/location-maps/COUNTRIES.md).
 
 ## Versions
 
-Each extension's version is the year and month of its release, as `YYYY.MM`, with git tags such as `v2026.12`. A second
-release in the same month adds a number: `2026.12.1`.
+Each extension's version is the year and month of its release, as `YYYY.MM`. A release is tagged with the extension's
+name, as in `location-maps-2026.12`, and Location Maps' boundary packs have their own release, `packs-2026.12`. A
+second release in the same month adds a number: `2026.12.1`.
 
 ## Repository layout
 
 ```
 extensions/
   location-maps/
-    src/        what goes into the .oxt: manifest, menus, Python code, icons
-    packs/      simplified boundaries, one gzipped GeoJSON file per country and level
-    tools/      build the .oxt, the boundary packs, the icons and the colour ramps
-    tests/      unit tests and checks in a real LibreOffice
-    examples/   pictures (Indonesian ones in examples/id/) and a sample spreadsheet
+    src/          what goes into the .oxt: manifest, menus, Python code, icons
+    translations/ the texts of the extension, one Markdown file per language
+    packs/        Indonesia's simplified boundaries, one gzipped GeoJSON file per level (shipped in the .oxt)
+    tools/        build the .oxt, the boundary packs, the world outlines, the icons, the logo and the colour ramps
+    tests/        unit tests and checks in a real LibreOffice
+    examples/     pictures (Indonesian ones in examples/id/) and a sample spreadsheet
+    assets/       the logo
 ```
 
 ## Author

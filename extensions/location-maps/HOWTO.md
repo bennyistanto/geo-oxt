@@ -82,6 +82,15 @@ Context lines follow the width of the map: provinces above 400 km, districts fro
 100 km. Outside the countries on this computer the map is grey. Under a point or box map, a note names the countries
 there that can be downloaded, and **Download...** fetches them.
 
+### A thematic map from a table
+
+1. Choose the country, the level, the area and the name of the data column. **Area** becomes available from adm2.
+
+   ![The insert dialog](examples/dialog.png)
+
+2. Press **Insert**. A new sheet appears, with the table on the left and the map on the right.
+3. Type or paste values in the last column. The map and legend follow.
+
 ## Download a country
 
 Countries that are not on your computer yet show in the country lists with their size, for example
@@ -94,15 +103,6 @@ Countries that are not on your computer yet show in the country lists with their
 
 Each file is checked before it is kept, so a broken download leaves nothing behind. Downloaded countries stay on your
 computer and work offline from then on. To remove them, delete that folder; the download question shows where it is.
-
-### A thematic map from a table
-
-1. Choose the country, the level, the area and the name of the data column. **Area** becomes available from adm2.
-
-   ![The insert dialog](examples/dialog.png)
-
-2. Press **Insert**. A new sheet appears, with the table on the left and the map on the right.
-3. Type or paste values in the last column. The map and legend follow.
 
 ## Change how it looks
 
@@ -170,7 +170,7 @@ Choose **Labels** in the settings. Names come from the **Name** column, so you c
 the map shows, divided if you divide. Each label goes where its unit has the most room across, and shows only when it fits
 inside, half a letter clear of the border. Labels are white on dark colours.
 
-On the map of Jawa Barat below, with 27 units at admin level 2, names and values fit at 7 pt in 16 of them. Small cities,
+On the map of Jawa Barat below, with 27 units at admin level 2, names and values fit at 7 pt in 14 of them. Small cities,
 such as Kota Bogor and Kota Bandung, have no label.
 
 ![Jawa Barat with names and values](examples/labels.png)
@@ -200,7 +200,6 @@ A checklist for trying every part, and for testers.
 | Ctrl+Z after changing settings, then Ctrl+Y | The previous look comes back, and the map still follows the table |
 | Make the map smaller, then change settings | It keeps its new size and place |
 | Save as ODS or XLSX, reopen, change a value | The map still follows, with its settings |
-| Open a file made with 0.1.0 and change settings | It gets a background and the new legend |
 | Add a `Population` column, then Divide by it | The title says per 100,000, and changing a population recolours |
 | Labels: names and values, then type a new value | The label changes and stays in the middle of its unit |
 | A larger label size | Fewer labels, none crossing a border |
@@ -243,8 +242,8 @@ Each map's credit line names its source and says that it is simplified.
 - Boundaries are simplified for a map of the whole country, so on a map of one small area borders are coarse.
   Indonesia is simplified less (250 m) so that a kab/kota or kecamatan still looks right; even so, the area of a
   kecamatan on a small island can change by up to 44%. Rocks and islets smaller than the simplification can be dropped.
-- Downloads come from the GitHub Release `packs-2026.12`. While the repository is private, GitHub refuses them and a
-  download shows an error message.
+- Downloads come from the GitHub Release `packs-2026.12`, so they need a connection to github.com. If a download
+  fails, a message says why, and no broken file is kept.
 - Downloaded countries stay on the computer. To remove them, delete `locationmaps/packs` in the LibreOffice user profile.
 - Languages: English and Bahasa Indonesia. Names of admin levels (Province, District) and number separators stay English.
   The texts on a map are in the language in use when it was last drawn.

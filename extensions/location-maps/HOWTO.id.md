@@ -96,6 +96,15 @@ Garis wilayah sekitar mengikuti lebar peta: provinsi untuk peta di atas 400 km, 
 dan tingkat ketiga di bawah 100 km. Di luar negara yang ada di komputer ini, peta berwarna abu-abu. Di bawah peta titik
 atau kotak, sebuah catatan menyebut negara di sana yang bisa diunduh, dan **Unduh...** mengambilnya.
 
+### Peta tematik dari tabel
+
+1. Pilih negara, tingkat, wilayah, dan nama kolom datanya. **Wilayah** bisa dipilih mulai dari admin 2.
+
+   ![Jendela sisipkan peta tematik](examples/id/dialog.png)
+
+2. Tekan **Sisipkan**. Lembar baru muncul, dengan tabel di kiri dan peta di kanan.
+3. Ketik atau tempel nilai di kolom terakhir. Peta dan legenda akan mengikuti.
+
 ## Mengunduh negara
 
 Negara yang belum ada di komputer Anda tampil di daftar negara beserta ukurannya, misalnya "Timor-Leste (unduh 0.2 MB)".
@@ -108,15 +117,6 @@ Negara yang belum ada di komputer Anda tampil di daftar negara beserta ukurannya
 Setiap berkas diperiksa sebelum disimpan, jadi unduhan yang rusak tidak meninggalkan apa pun. Negara yang sudah diunduh
 tetap ada di komputer dan sejak itu bisa dipakai tanpa internet. Untuk menghapusnya, hapus folder tersebut; pertanyaan
 unduhan menunjukkan letaknya.
-
-### Peta tematik dari tabel
-
-1. Pilih negara, tingkat, wilayah, dan nama kolom datanya. **Wilayah** bisa dipilih mulai dari admin 2.
-
-   ![Jendela sisipkan peta tematik](examples/id/dialog.png)
-
-2. Tekan **Sisipkan**. Lembar baru muncul, dengan tabel di kiri dan peta di kanan.
-3. Ketik atau tempel nilai di kolom terakhir. Peta dan legenda akan mengikuti.
 
 ## Mengubah tampilan
 
@@ -189,7 +189,7 @@ Pilih **Label** di pengaturan. Nama diambil dari kolom **Nama**, jadi Anda bisa 
 yang ditampilkan peta, sudah dibagi jika Anda membaginya. Setiap label diletakkan di bagian unitnya yang paling lebar,
 dan hanya tampil jika muat di dalamnya, setengah huruf dari batas wilayah. Label berwarna putih di atas warna gelap.
 
-Pada peta Jawa Barat di bawah, dengan 27 unit admin 2, nama dan nilai muat pada ukuran 7 pt di 16 unit. Kota-kota kecil,
+Pada peta Jawa Barat di bawah, dengan 27 unit admin 2, nama dan nilai muat pada ukuran 7 pt di 14 unit. Kota-kota kecil,
 seperti Kota Bogor dan Kota Bandung, tidak berlabel.
 
 ![Jawa Barat dengan nama dan nilai](examples/id/labels.png)
@@ -218,7 +218,6 @@ Daftar periksa untuk mencoba setiap bagian, juga untuk penguji.
 | Ctrl+Z setelah mengubah pengaturan, lalu Ctrl+Y | Tampilan sebelumnya kembali, dan peta tetap mengikuti tabel |
 | Perkecil peta, lalu ubah pengaturan | Peta tetap pada ukuran dan tempat barunya |
 | Simpan sebagai ODS atau XLSX, buka lagi, ubah satu nilai | Peta tetap mengikuti, dengan pengaturannya |
-| Buka berkas buatan versi 0.1.0 dan ubah pengaturan | Peta mendapat latar dan legenda baru |
 | Tambahkan kolom `Penduduk`, lalu bagi dengan kolom itu | Judul menyebut per 100,000, dan mengubah jumlah penduduk mengubah warna |
 | Label: nama dan nilai, lalu ketik nilai baru | Label berubah dan tetap di tengah unitnya |
 | Ukuran label yang lebih besar | Label lebih sedikit, tidak ada yang melewati batas wilayah |
@@ -264,8 +263,8 @@ Keterangan sumber di setiap peta menyebut sumbernya dan menyatakan bahwa batasny
   lebih sedikit disederhanakan (250 m) agar peta satu kabupaten/kota atau kecamatan tetap terlihat baik; meski begitu,
   luas kecamatan di pulau kecil bisa berubah sampai 44%. Karang dan pulau kecil yang lebih kecil dari penyederhanaan
   bisa hilang.
-- Unduhan berasal dari GitHub Release `packs-2026.12`. Selama repositori masih privat, GitHub menolaknya dan unduhan
-  menampilkan pesan galat.
+- Unduhan berasal dari GitHub Release `packs-2026.12`, jadi memerlukan koneksi ke github.com. Jika unduhan gagal,
+  sebuah pesan menjelaskan sebabnya, dan tidak ada berkas rusak yang disimpan.
 - Negara yang sudah diunduh tetap ada di komputer. Untuk menghapusnya, hapus `locationmaps/packs` di profil pengguna
   LibreOffice.
 - Bahasa: Inggris dan Indonesia. Nama tingkat administratif (Province, District) tetap dalam bahasa Inggris, dan angka

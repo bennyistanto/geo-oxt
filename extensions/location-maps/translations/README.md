@@ -5,8 +5,8 @@ language in this folder. You need no programming and no special tools to transla
 
 | File | Language | Texts |
 |---|---|---|
-| [en.md](en.md) | English | the source, 207 texts |
-| [id.md](id.md) | Bahasa Indonesia | 207 of 207 |
+| [en.md](en.md) | English | the source, 208 texts |
+| [id.md](id.md) | Bahasa Indonesia | 208 of 208 |
 
 ## Which language is shown
 
