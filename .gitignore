@@ -13,7 +13,6 @@ HANDOFF.md
 
 # Extensions that are still only a plan (a README and nothing else)
 extensions/draw-carto/
-extensions/geo-functions/
 extensions/gpkg-editor/
 
 # Built extensions: rebuild with tools/build_oxt.py
@@ -22,6 +21,7 @@ extensions/gpkg-editor/
 # LibreOffice lock files and test output
 .~lock.*#
 oxt_check/
+extensions/location-maps/examples/showcase/*/dashboard_*.pdf
 
 # --- Python (GitHub template) ----------------------------------------------
 
@@ -162,6 +162,7 @@ celerybeat.pid
 
 # Redis
 *.rdb
+!extensions/geo-functions/src/GeoFunctions.rdb
 *.aof
 *.pid
 

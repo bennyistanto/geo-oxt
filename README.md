@@ -9,9 +9,10 @@ boundaries, and only after asking.
 | Extension | What it does | Status |
 |---|---|---|
 | [Location Maps](extensions/location-maps/) | Location maps of an admin area, a coordinate or a bounding box, and thematic maps coloured from a Calc table | Version 2026.12. Calc and Writer (thematic maps in Calc), 318 countries and territories, English and Bahasa Indonesia |
+| [Geo Functions](extensions/geo-functions/) | Calc functions for places on the Earth: coordinates; distance, bearing and area on the WGS84 ellipsoid; UTM, Web Mercator and any Transverse Mercator grid; tracks, nearest points and centroids; web map tiles, geohash, WKT and GeoJSON; magnetic declination (WMM2025); sunrise, sun position and radiation; humidity, pressure and wind; FAO-56 evapotranspiration; SPI, ETCCDI indices and trend tests; runoff, channels, flood frequency and model scores | Version 2026.12. 72 functions in Calc, English and Bahasa Indonesia |
 
-More extensions are planned (geo functions for Calc, a GeoPackage attribute editor, vector import into Draw). They will
-appear here when there is something to try.
+More extensions are planned (a GeoPackage attribute editor, vector import into Draw). They will appear here when there
+is something to try.
 
 ## Location Maps
 
@@ -27,7 +28,7 @@ Choose **Insert > Location Map...** in Calc or Writer and answer one question: w
 
 | Location map | Thematic map |
 |---|---|
-| ![Sleman regency in Indonesia, shown in red among its neighbours](extensions/location-maps/examples/location_admin.png) | ![Jawa Barat province of Indonesia with regency and city names and values](extensions/location-maps/examples/labels.png) |
+| ![Sleman regency in Indonesia, shown in red among its neighbours](extensions/location-maps/examples/screenshots/en/location_admin.png) | ![Jawa Barat province of Indonesia with regency and city names and values](extensions/location-maps/examples/screenshots/en/labels.png) |
 
 Impress and Draw are not supported yet, because LibreOffice 26.2.4.1 crashes when closing them after a script has
 added text ([tdf#174787](https://bugs.documentfoundation.org/show_bug.cgi?id=174787), [details](extensions/location-maps/README.md#where-it-works)).
@@ -37,7 +38,7 @@ their table when the file is opened again with the extension installed.
 
 ### Install
 
-1. Download `location-maps-2026.12.oxt` from the [release](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12), or build it (see below).
+1. Download `location-maps-2026.12.oxt` from the [LibreOffice Extensions site](https://extensions.libreoffice.org/en/extensions/show/99808) or the [release](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12), or build it (see below).
 2. In LibreOffice, choose **Tools > Extensions**, press **Add**, choose the file, and restart LibreOffice.
 
 Tested with LibreOffice 26.2.4.1 on Windows 11. Older versions and other systems have not been tried.
@@ -72,6 +73,23 @@ countries and territories are downloaded the first time they are used, after the
 [`packs-2026.12`](https://github.com/bennyistanto/geo-oxt/releases/tag/packs-2026.12). The list and sizes are in
 [COUNTRIES.md](extensions/location-maps/COUNTRIES.md).
 
+## Geo Functions
+
+72 functions for Calc, in Insert > Function under Add-In, with help in English and Bahasa Indonesia. They work on
+cells and ranges like Calc's own functions, offline, anywhere in the world; the two methods tied to one region say so
+in their help. They are tested against published worked examples and reference software (PROJ, NOAA's test values,
+FAO-56, scipy and others), as [its README](extensions/geo-functions/README.md) lists.
+
+Download `geo-functions-2026.12.oxt` from the
+[release](https://github.com/bennyistanto/geo-oxt/releases/tag/geo-functions-2026.12) and add it in **Tools > Extensions**, as
+for Location Maps. Tested with LibreOffice 26.8.3.1 on Windows 11. To build it:
+
+```powershell
+python extensions/geo-functions/tools/build_oxt.py
+```
+
+![Calc sheet: six cities with their parsed coordinates, distance and bearing from Jakarta, UTM zone, sunrise, magnetic declination and geohash](extensions/geo-functions/examples/screenshots/places.png)
+
 ## Versions
 
 Each extension's version is the year and month of its release, as `YYYY.MM`. A release is tagged with the extension's
@@ -88,8 +106,18 @@ extensions/
     packs/        Indonesia's simplified boundaries, one gzipped GeoJSON file per level (shipped in the .oxt)
     tools/        build the .oxt, the boundary packs, the world outlines, the icons, the logo and the colour ramps
     tests/        unit tests and checks in a real LibreOffice
-    examples/     pictures (Indonesian ones in examples/id/) and a sample spreadsheet
+    examples/     screenshots/en and screenshots/id (the guides' pictures), boundary-dataset/ (a sample
+                  spreadsheet of Indonesia's regencies and cities), and
+                  showcase/ (larger workbooks built on the extension, such as bali-drywet)
     assets/       the logo
+  geo-functions/
+    idl/          the functions Calc sees, compiled to src/GeoFunctions.rdb
+    src/          what goes into the .oxt: manifest, the add-in, Python code
+    translations/ help texts, one Markdown file per language
+    tools/        build the .oxt, the logo and the screenshots
+    examples/     screenshots/ (the README's pictures)
+    assets/       the logo
+    tests/        unit tests and a check in a real LibreOffice
 ```
 
 ## Author

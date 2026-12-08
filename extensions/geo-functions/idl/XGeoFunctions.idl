@@ -1,0 +1,298 @@
+/* The Calc functions of geo-functions. Compiled to src/GeoFunctions.rdb by tools/build_oxt.py.
+
+   These names are stored in every spreadsheet that uses the functions: never rename them.
+
+   Coordinates and other data are sequence<sequence<any>>, not any: Calc then passes a single cell as a 1x1 range, in
+   which an empty cell is an empty text. As any, an empty cell arrives as 0, which is a valid coordinate. Options are
+   any, so that they can be left out (they then arrive empty). */
+
+module geooxt {
+
+    interface XGeoFunctions
+    {
+        /** GEO_PARSE(text; [which]) */
+        any geoParse([in] sequence< sequence< any > > text, [in] any which);
+
+        /** GEO_CHECK(lat; lon) */
+        any geoCheck([in] sequence< sequence< any > > lat, [in] sequence< sequence< any > > lon);
+
+        /** GEO_FORMAT(value; which; [style]; [decimals]; [letters]) */
+        any geoFormat([in] sequence< sequence< any > > value, [in] any which, [in] any style, [in] any decimals,
+                      [in] any letters);
+
+        /** GEO_DIST(lat1; lon1; lat2; lon2; [method]) */
+        any geoDist([in] sequence< sequence< any > > lat1, [in] sequence< sequence< any > > lon1,
+                    [in] sequence< sequence< any > > lat2, [in] sequence< sequence< any > > lon2, [in] any method);
+
+        /** GEO_BEARING(lat1; lon1; lat2; lon2; [arrival]) */
+        any geoBearing([in] sequence< sequence< any > > lat1, [in] sequence< sequence< any > > lon1,
+                       [in] sequence< sequence< any > > lat2, [in] sequence< sequence< any > > lon2, [in] any arrival);
+
+        /** GEO_DEST(lat; lon; azimuth; distance; [part]) */
+        any geoDest([in] sequence< sequence< any > > lat, [in] sequence< sequence< any > > lon,
+                    [in] sequence< sequence< any > > azimuth, [in] sequence< sequence< any > > distance, [in] any part);
+
+        /** GEO_AREA(lats; lons) */
+        any geoArea([in] sequence< sequence< any > > lats, [in] sequence< sequence< any > > lons);
+
+        /** GEO_LENGTH(lats; lons; [cumulative]) */
+        any geoLength([in] sequence< sequence< any > > lats, [in] sequence< sequence< any > > lons,
+                      [in] any cumulative);
+
+        /** GEO_IN_POLY(lat; lon; lats; lons) */
+        any geoInPoly([in] sequence< sequence< any > > lat, [in] sequence< sequence< any > > lon,
+                      [in] sequence< sequence< any > > lats, [in] sequence< sequence< any > > lons);
+
+        /** GEO_CELL_AREA(lat; dlat; [dlon]) */
+        any geoCellArea([in] sequence< sequence< any > > lat, [in] sequence< sequence< any > > dlat, [in] any dlon);
+
+        /** GEO_DEG_LEN(lat; [axis]) */
+        any geoDegLen([in] sequence< sequence< any > > lat, [in] any axis);
+
+        /** GEO_UTM(lat; lon; [part]; [zone]) */
+        any geoUtm([in] sequence< sequence< any > > lat, [in] sequence< sequence< any > > lon, [in] any part,
+                   [in] any zone);
+
+        /** GEO_FROM_UTM(zone; hemisphere; easting; northing; [part]) */
+        any geoFromUtm([in] sequence< sequence< any > > zone, [in] sequence< sequence< any > > hemisphere,
+                       [in] sequence< sequence< any > > easting, [in] sequence< sequence< any > > northing,
+                       [in] any part);
+
+        /** GEO_WEBMERC(lat; lon; [part]) */
+        any geoWebmerc([in] sequence< sequence< any > > lat, [in] sequence< sequence< any > > lon, [in] any part);
+
+        /** GEO_FROM_WEBMERC(x; y; [part]) */
+        any geoFromWebmerc([in] sequence< sequence< any > > x, [in] sequence< sequence< any > > y, [in] any part);
+
+        /* Batch B: sun, calendar, weather, evapotranspiration */
+
+        /** SUN_RISE(lat; lon; date; [tz]; [angle]) */
+        any sunRise([in] sequence< sequence< any > > lat,
+                    [in] sequence< sequence< any > > lon, [in] sequence< sequence< any > > date, [in] any tz,
+                    [in] any angle);
+
+        /** SUN_SET(lat; lon; date; [tz]; [angle]) */
+        any sunSet([in] sequence< sequence< any > > lat,
+                   [in] sequence< sequence< any > > lon, [in] sequence< sequence< any > > date, [in] any tz,
+                   [in] any angle);
+
+        /** SUN_NOON(lon; date; [tz]) */
+        any sunNoon([in] sequence< sequence< any > > lon,
+                    [in] sequence< sequence< any > > date, [in] any tz);
+
+        /** SUN_ELEV(lat; lon; datetime; [tz]; [refraction]) */
+        any sunElev([in] sequence< sequence< any > > lat, [in] sequence< sequence< any > > lon,
+                    [in] sequence< sequence< any > > datetime, [in] any tz, [in] any refraction);
+
+        /** SUN_AZIMUTH(lat; lon; datetime; [tz]) */
+        any sunAzimuth([in] sequence< sequence< any > > lat,
+                       [in] sequence< sequence< any > > lon, [in] sequence< sequence< any > > datetime, [in] any tz);
+
+        /** SUN_DAYLENGTH(lat; date) */
+        any sunDaylength([in] sequence< sequence< any > > lat,
+                         [in] sequence< sequence< any > > date);
+
+        /** SUN_RA(lat; date) */
+        any sunRa([in] sequence< sequence< any > > lat,
+                  [in] sequence< sequence< any > > date);
+
+        /** SUN_RSO(lat; date; [elevation]) */
+        any sunRso([in] sequence< sequence< any > > lat,
+                   [in] sequence< sequence< any > > date, [in] any elevation);
+
+        /** SUN_RS(lat; date; sunshine; [coefA]; [coefB]) */
+        any sunRs([in] sequence< sequence< any > > lat,
+                  [in] sequence< sequence< any > > date, [in] sequence< sequence< any > > sunshine, [in] any coefA,
+                  [in] any coefB);
+
+        /** CAL_DEKAD(date; [of]) */
+        any calDekad([in] sequence< sequence< any > > date, [in] any of);
+
+        /** MET_ES(t) */
+        any metEs([in] sequence< sequence< any > > t);
+
+        /** MET_EA(t; rh) */
+        any metEa([in] sequence< sequence< any > > t,
+                  [in] sequence< sequence< any > > rh);
+
+        /** MET_VPD(t; rh) */
+        any metVpd([in] sequence< sequence< any > > t,
+                   [in] sequence< sequence< any > > rh);
+
+        /** MET_DEWPOINT(t; rh) */
+        any metDewpoint([in] sequence< sequence< any > > t,
+                        [in] sequence< sequence< any > > rh);
+
+        /** MET_RH(t; td) */
+        any metRh([in] sequence< sequence< any > > t,
+                  [in] sequence< sequence< any > > td);
+
+        /** MET_PRESSURE(elevation) */
+        any metPressure([in] sequence< sequence< any > > elevation);
+
+        /** MET_PSYCHRO(pressure) */
+        any metPsychro([in] sequence< sequence< any > > pressure);
+
+        /** MET_WIND2M(speed; height) */
+        any metWind2m([in] sequence< sequence< any > > speed,
+                      [in] sequence< sequence< any > > height);
+
+        /** MET_WIND_UV(speed; direction; [part]) */
+        any metWindUv([in] sequence< sequence< any > > speed,
+                      [in] sequence< sequence< any > > direction, [in] any part);
+
+        /** MET_WIND_SD(u; v; [part]) */
+        any metWindSd([in] sequence< sequence< any > > u,
+                      [in] sequence< sequence< any > > v, [in] any part);
+
+        /** MET_WIND_MEAN(directions; [speeds]; [part]) */
+        any metWindMean([in] sequence< sequence< any > > directions, [in] any speeds, [in] any part);
+
+        /** CLIM_ET0(tmin; tmax; lat; elevation; date; [rhmin]; [rhmax]; [u2]; [rs]; [krs]) */
+        any climEt0([in] sequence< sequence< any > > tmin, [in] sequence< sequence< any > > tmax,
+                    [in] sequence< sequence< any > > lat, [in] sequence< sequence< any > > elevation,
+                    [in] sequence< sequence< any > > date, [in] any rhmin, [in] any rhmax, [in] any u2, [in] any rs,
+                    [in] any krs);
+
+        /** CLIM_ET0_HS(tmin; tmax; lat; date) */
+        any climEt0Hs([in] sequence< sequence< any > > tmin,
+                      [in] sequence< sequence< any > > tmax, [in] sequence< sequence< any > > lat,
+                      [in] sequence< sequence< any > > date);
+
+        /* Batch C: climate indices, trends, hydrology, frequency analysis, model scores */
+
+        /** CLIM_SPI(precip; scale; [dates]; [from]; [to]; [per_year]) */
+        any climSpi([in] sequence< sequence< any > > precip, [in] any scale, [in] any dates, [in] any baseFrom,
+                    [in] any baseTo, [in] any perYear);
+
+        /** CLIM_SPI_CLASS(index; [lang]) */
+        any climSpiClass([in] sequence< sequence< any > > index, [in] any lang);
+
+        /** CLIM_ANOM(values; [dates]; [from]; [to]; [how]; [per_year]) */
+        any climAnom([in] sequence< sequence< any > > values, [in] any dates, [in] any baseFrom, [in] any baseTo,
+                     [in] any how, [in] any perYear);
+
+        /** CLIM_SEN(values; [times]; [part]) */
+        any climSen([in] sequence< sequence< any > > values, [in] any times, [in] any part);
+
+        /** CLIM_MK(values; [part]) */
+        any climMk([in] sequence< sequence< any > > values, [in] any part);
+
+        /** CLIM_ETCCDI(precip; index; [threshold]) */
+        any climEtccdi([in] sequence< sequence< any > > precip, [in] any index, [in] any threshold);
+
+        /** HYD_SCS(rain; cn; [ia]) */
+        any hydScs([in] sequence< sequence< any > > rain, [in] sequence< sequence< any > > cn, [in] any ia);
+
+        /** HYD_RATIONAL(c; intensity; area) */
+        any hydRational([in] sequence< sequence< any > > c, [in] sequence< sequence< any > > intensity,
+                        [in] sequence< sequence< any > > area);
+
+        /** HYD_TC(length; slope; [method]; [retardance]) */
+        any hydTc([in] sequence< sequence< any > > length, [in] sequence< sequence< any > > slope, [in] any method,
+                  [in] any retardance);
+
+        /** HYD_IDF(duration; b; [d]; [e]) */
+        any hydIdf([in] sequence< sequence< any > > duration, [in] any b, [in] any d, [in] any e);
+
+        /** HYD_MANNING(n; area; perimeter; slope; [part]) */
+        any hydManning([in] sequence< sequence< any > > n, [in] sequence< sequence< any > > area,
+                       [in] sequence< sequence< any > > perimeter, [in] sequence< sequence< any > > slope,
+                       [in] any part);
+
+        /** HYD_SECTION(shape; width; depth; [side]; [part]) */
+        any hydSection([in] any shape, [in] sequence< sequence< any > > width, [in] sequence< sequence< any > > depth,
+                       [in] any side, [in] any part);
+
+        /** HYD_PLOTPOS(values; [method]; [part]) */
+        any hydPlotpos([in] sequence< sequence< any > > values, [in] any method, [in] any part);
+
+        /** HYD_GUMBEL(values; period; [method]) */
+        any hydGumbel([in] sequence< sequence< any > > values, [in] sequence< sequence< any > > period,
+                      [in] any method);
+
+        /** HYD_LP3(values; period; [skew]) */
+        any hydLp3([in] sequence< sequence< any > > values, [in] sequence< sequence< any > > period, [in] any skew);
+
+        /** HYD_NSE(observed; simulated) */
+        any hydNse([in] sequence< sequence< any > > observed, [in] sequence< sequence< any > > simulated);
+
+        /** HYD_KGE(observed; simulated) */
+        any hydKge([in] sequence< sequence< any > > observed, [in] sequence< sequence< any > > simulated);
+
+        /** HYD_PBIAS(observed; simulated) */
+        any hydPbias([in] sequence< sequence< any > > observed, [in] sequence< sequence< any > > simulated);
+
+        /* Batch D: map grids, Earth-centred coordinates, tracks, sets of points, tiles, geohash, WKT and GeoJSON */
+
+        /** GEO_TM(lat; lon; lon0; [k0]; [easting0]; [northing0]; [lat0]; [part]) */
+        any geoTm([in] sequence< sequence< any > > lat, [in] sequence< sequence< any > > lon,
+                  [in] sequence< sequence< any > > lon0, [in] any k0, [in] any easting0, [in] any northing0,
+                  [in] any lat0, [in] any part);
+
+        /** GEO_FROM_TM(easting; northing; lon0; [k0]; [easting0]; [northing0]; [lat0]; [part]) */
+        any geoFromTm([in] sequence< sequence< any > > easting, [in] sequence< sequence< any > > northing,
+                      [in] sequence< sequence< any > > lon0, [in] any k0, [in] any easting0, [in] any northing0,
+                      [in] any lat0, [in] any part);
+
+        /** GEO_ECEF(lat; lon; [height]; [part]) */
+        any geoEcef([in] sequence< sequence< any > > lat, [in] sequence< sequence< any > > lon, [in] any height,
+                    [in] any part);
+
+        /** GEO_FROM_ECEF(x; y; z; [part]) */
+        any geoFromEcef([in] sequence< sequence< any > > x, [in] sequence< sequence< any > > y,
+                        [in] sequence< sequence< any > > z, [in] any part);
+
+        /** GEO_ALONG(lat1; lon1; lat2; lon2; [fraction]; [part]) */
+        any geoAlong([in] sequence< sequence< any > > lat1, [in] sequence< sequence< any > > lon1,
+                     [in] sequence< sequence< any > > lat2, [in] sequence< sequence< any > > lon2, [in] any fraction,
+                     [in] any part);
+
+        /** GEO_XTRACK(lat; lon; lat1; lon1; lat2; lon2; [segment]) */
+        any geoXtrack([in] sequence< sequence< any > > lat, [in] sequence< sequence< any > > lon,
+                      [in] sequence< sequence< any > > lat1, [in] sequence< sequence< any > > lon1,
+                      [in] sequence< sequence< any > > lat2, [in] sequence< sequence< any > > lon2, [in] any segment);
+
+        /** GEO_NEAREST(lat; lon; lats; lons; [part]) */
+        any geoNearest([in] sequence< sequence< any > > lat, [in] sequence< sequence< any > > lon,
+                       [in] sequence< sequence< any > > lats, [in] sequence< sequence< any > > lons, [in] any part);
+
+        /** GEO_CENTROID(lats; lons; [weights]; [part]) */
+        any geoCentroid([in] sequence< sequence< any > > lats, [in] sequence< sequence< any > > lons,
+                        [in] any weights, [in] any part);
+
+        /** GEO_IN_BBOX(lat; lon; south; west; north; east) */
+        any geoInBbox([in] sequence< sequence< any > > lat, [in] sequence< sequence< any > > lon,
+                      [in] sequence< sequence< any > > south, [in] sequence< sequence< any > > west,
+                      [in] sequence< sequence< any > > north, [in] sequence< sequence< any > > east);
+
+        /** GEO_TILE(lat; lon; zoom; [part]) */
+        any geoTile([in] sequence< sequence< any > > lat, [in] sequence< sequence< any > > lon,
+                    [in] sequence< sequence< any > > zoom, [in] any part);
+
+        /** GEO_FROM_TILE(x; y; zoom; [part]) */
+        any geoFromTile([in] sequence< sequence< any > > x, [in] sequence< sequence< any > > y,
+                        [in] sequence< sequence< any > > zoom, [in] any part);
+
+        /** GEO_GEOHASH(lat; lon; [length]) */
+        any geoGeohash([in] sequence< sequence< any > > lat, [in] sequence< sequence< any > > lon, [in] any length);
+
+        /** GEO_FROM_GEOHASH(geohash; [part]) */
+        any geoFromGeohash([in] sequence< sequence< any > > geohash, [in] any part);
+
+        /** GEO_WKT(lats; lons; [type]; [decimals]) */
+        any geoWkt([in] sequence< sequence< any > > lats, [in] sequence< sequence< any > > lons, [in] any kind,
+                   [in] any decimals);
+
+        /** GEO_GEOJSON(lats; lons; [type]; [decimals]) */
+        any geoGeojson([in] sequence< sequence< any > > lats, [in] sequence< sequence< any > > lons, [in] any kind,
+                       [in] any decimals);
+
+        /* The World Magnetic Model */
+
+        /** GEO_MAGDEC(lat; lon; date; [height]; [element]) */
+        any geoMagdec([in] sequence< sequence< any > > lat, [in] sequence< sequence< any > > lon,
+                      [in] sequence< sequence< any > > date, [in] any height, [in] any element);
+    };
+
+};
