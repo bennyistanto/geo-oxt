@@ -1,0 +1,13 @@
+layer,index,months,label,dry_sign,measures,first_month_with_value
+spi01,spi,1,SPI-1,-1,rainfall,1950-01
+spi03,spi,3,SPI-3,-1,rainfall,1950-03
+spi06,spi,6,SPI-6,-1,rainfall,1950-06
+spi12,spi,12,SPI-12,-1,rainfall,1950-12
+spei01,spei,1,SPEI-1,-1,rainfall minus evaporative demand,1950-01
+spei03,spei,3,SPEI-3,-1,rainfall minus evaporative demand,1950-03
+spei06,spei,6,SPEI-6,-1,rainfall minus evaporative demand,1950-06
+spei12,spei,12,SPEI-12,-1,rainfall minus evaporative demand,1950-12
+eddi01,eddi,1,EDDI-1,1,evaporative demand,1950-01
+eddi03,eddi,3,EDDI-3,1,evaporative demand,1950-03
+eddi06,eddi,6,EDDI-6,1,evaporative demand,1950-06
+eddi12,eddi,12,EDDI-12,1,evaporative demand,1950-12

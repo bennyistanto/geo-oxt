@@ -142,6 +142,18 @@ def _polygon(doc, page, rings, kind="PolyPolygonShape"):
     return s
 
 
+def _shared_corner(later):
+    """A zero-size ring at the top left of all the areas, to add to each of them. Calc moves each shape on screen by the
+    pixel rounding of the column it starts in, so areas starting in different columns slip 1-3 px apart there (not in
+    exports). Areas that start at the same point move together. The ring has no area and draws nothing.
+    See docs/calc-screen-drift.md."""
+    points = [p for item in later for ring in item[2] for p in ring]
+    if not points:
+        return []
+    corner = (min(p[0] for p in points), min(p[1] for p in points))
+    return [[corner, corner, corner]]
+
+
 def _north(doc, page, x, y, add):
     """A north arrow 500 wide and 1000 high, its top left corner at (x, y)."""
     n = add(_text(doc, page, t("map.north"), x, y, 500, 9, bold=True), "north:n")
@@ -318,8 +330,9 @@ def _draw(ctx, doc, page, packs, name, info, style, left, top):
     if near:
         edge = add(_shape(doc, page, "RectangleShape", x0, y0, WIDTH, bounds[3] - y0), "frame")
         edge.FillStyle, edge.LineColor, edge.LineWidth = NO_FILL, INK, 20
+    corner = _shared_corner(later)
     for k, (z, slot, rings, key, (fill, width, line, colour)) in enumerate(later):
-        s = _polygon(doc, page, rings)
+        s = _polygon(doc, page, list(rings) + corner)
         if fill is not None:
             s.FillStyle = fill
         if colour is not None:
@@ -967,7 +980,7 @@ def _compose_location(ctx, doc, page, holder, packs, name, info, params, left, t
     elif p["show"] == "box":
         r = view.rings({"type": "Polygon", "coordinates": [place.box_ring(*p["box"])]})
         if r:
-            s = add(_polygon(doc, page, r), "target")
+            s = add(_polygon(doc, page, list(r) + _shared_corner(later)), "target")  # moves with the areas under it
             s.FillStyle, s.FillColor, s.FillTransparence, s.LineColor, s.LineWidth = SOLID, RED, 85, 0xD00000, 50
 
     if p["show"] == "point":
@@ -1067,8 +1080,9 @@ def _compose_location(ctx, doc, page, holder, packs, name, info, params, left, t
     end = add(_text(doc, page, credit, x0, yc, room, 7), "credit")
     paper.setSize(Size(WIDTH + 2 * MARGIN, int(max(yc + end.Size.Height, yb + 500) + 300 - top)))
 
+    corner = _shared_corner(later)
     for k, (z, slot, rings, key, (fill, colour, line, width)) in enumerate(later):
-        s = _polygon(doc, page, rings)
+        s = _polygon(doc, page, list(rings) + corner)
         s.FillStyle, s.LineColor, s.LineWidth = fill, line, width
         if colour is not None:
             s.FillColor = colour

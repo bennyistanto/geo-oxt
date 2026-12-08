@@ -8,7 +8,7 @@ figures and thematic maps in Calc, Writer and Impress. Location maps work in Cal
 - **Status:** version 2026.12 installs in LibreOffice 26.2 and works in Calc and Writer (see [Where it works](#where-it-works)), for the 318 countries and territories in [COUNTRIES.md](COUNTRIES.md). It makes location maps (an area,
   a point or a box) and thematic maps with map settings like a GIS
 - **How to use it:** [HOWTO.md](HOWTO.md) covers installing, making and changing maps, downloads, limits and removing it (in Indonesian: [HOWTO.id.md](HOWTO.id.md))
-- **Download:** `location-maps-2026.12.oxt` from the [release](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12)
+- **Download:** `location-maps-2026.12.oxt` from the [LibreOffice Extensions site](https://extensions.libreoffice.org/en/extensions/show/99808) (listed on 2026-12-07) or the [release](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12)
 - **Versions:** the year and month of the release, `YYYY.MM`. Each release has two git tags: `location-maps-YYYY.MM` for the
   `.oxt` and `packs-YYYY.MM` for the boundary packs. A second release in the same month adds a number, as in `2026.12.1`
 
@@ -257,12 +257,15 @@ point or box map it offers the countries that overlap the extent.
 
 ## Map and table in Calc
 
-![Indonesia by regency and city, with one province left empty](examples/indonesia_adm2.png)
+![Indonesia by regency and city, with one province left empty](examples/screenshots/en/indonesia_adm2.png)
 
 The example colours each of Indonesia's 514 regencies and cities by its share of its province's area, calculated with
 formulas in the table. Kalimantan Timur is left empty on purpose, to show hatching. Open
-[the spreadsheet](examples/indonesia_adm2.ods) to see the result. With the extension installed,
+[the spreadsheet](examples/boundary-dataset/indonesia_adm2.ods) to see the result. With the extension installed,
 editing a value recolours the map. Without it, the map is a fixed picture.
+
+A larger example, [an offline dashboard of dry and wet months in Bali](examples/showcase/bali-drywet/README.md), drives two maps
+from dropdowns with plain formulas, no macros, next to a calendar heatmap and a chart.
 
 | File | Role |
 |---|---|
@@ -280,7 +283,7 @@ editing a value recolours the map. Without it, the map is a fixed picture.
 | `src/component.py` | Commands, the insert dialog, the right-click entry, and reconnecting maps when a file opens |
 | `src/Addons.xcu`, `src/Jobs.xcu`, `src/icons/` | Menu entries, toolbar buttons and their icons, and the job that runs on opening |
 | `tools/build_oxt.py` | Builds `dist/location-maps-2026.12.oxt` (7,808 kB, most of it the Indonesia packs and the world outlines). `dist/` is not in git |
-| `tools/screenshots.py` | Makes the pictures in `examples/` (`en`) and `examples/id/` (`id`) with the built extension. Windows only |
+| `tools/screenshots.py` | Makes the pictures in `examples/screenshots/en/` and `examples/screenshots/id/`, and the sample `examples/boundary-dataset/indonesia_adm2.ods`, with the built extension. Windows only |
 | `tools/build_logo.py`, `assets/` | The logo (SVG, and PNG at 512, 256, 128 and 64 px), for the Extensions site and this README. Needs matplotlib and shapely |
 | `tests/test_*.py` | Tests without LibreOffice, run with pytest: packs, styles, location maps, building packs, downloads, translations |
 | `tests/calc_check.py` | Map and table check in a headless LibreOffice, without installing |
@@ -354,7 +357,9 @@ installation from 26.2.3.2 to 26.2.4.1. `tests/office.py` switches updates off b
 
 1. Download a country from the published `packs-2026.12` inside LibreOffice, and check it against the catalogue (so far
    only tested against a local server; see [Downloads](#downloads)).
-2. Submit 2026.12 to the [LibreOffice Extensions site](https://extensions.libreoffice.org/).
+2. Rebuild the 2026.12 `.oxt` with the fix for map areas slipping apart on screen in Calc
+   ([docs/calc-screen-drift.md](docs/calc-screen-drift.md)), in the source since 2026-12-07. The version stays 2026.12. Replace it on the release and on the
+   [Extensions site](https://extensions.libreoffice.org/en/extensions/show/99808).
 
 Before name matching:
 

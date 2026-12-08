@@ -22,7 +22,8 @@ berbahasa Indonesia, jadi bisa sedikit berbeda.
 
 1. Simpan pekerjaan Anda di LibreOffice.
 2. Buka Calc, lalu **Tools > Extensions** (Alat > Ekstensi), dan tekan **Add** (Tambah).
-3. Pilih `location-maps-2026.12.oxt`, yang diunduh dari [rilis](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12). Untuk membuatnya sendiri dari repositori,
+3. Pilih `location-maps-2026.12.oxt`, yang diunduh dari [situs LibreOffice Extensions](https://extensions.libreoffice.org/en/extensions/show/99808) atau
+   [rilis](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12). Untuk membuatnya sendiri dari repositori,
    jalankan `python extensions/location-maps/tools/build_oxt.py`; hasilnya ada di `extensions/location-maps/dist/`.
 4. Jika versi lama sudah terpasang, LibreOffice bertanya apakah akan menggantinya. Jawab ya.
 5. Mulai ulang LibreOffice saat diminta.
@@ -42,7 +43,7 @@ negara, dan hanya setelah bertanya.
 Pilih **Sisipkan > Peta Lokasi...**, atau tombol peta di samping Sisipkan Bagan. Jendela pertama menanyakan apa yang
 ingin Anda petakan:
 
-![Apa yang ingin Anda petakan?](examples/id/chooser.png)
+![Apa yang ingin Anda petakan?](examples/screenshots/id/chooser.png)
 
 Gambar-gambar di panduan ini dibuat oleh `tools/screenshots.py` dengan ekstensi berbahasa Indonesia, di LibreOffice
 dengan tema gelap.
@@ -53,7 +54,7 @@ Menunjukkan letak sesuatu: tempat itu berwarna merah, wilayah sekitarnya, grid d
 batang. Di Calc, peta digambar di lembar yang sedang dibuka, pada sel yang dipilih. Di Writer, peta masuk ke dalam teks
 di posisi kursor dan ikut bergeser bersama teks. Peta lokasi tidak punya tabel dan tidak berubah dengan sendirinya.
 
-![Peta lokasi Sleman di halaman Writer, di antara dua baris teks](examples/id/location_writer.png)
+![Peta lokasi Sleman di halaman Writer, di antara dua baris teks](examples/screenshots/id/location_writer.png)
 
 | Tampilkan | Yang Anda isi | Yang ditampilkan peta |
 |---|---|---|
@@ -81,16 +82,16 @@ latar terang, dan nama wilayah otomatis bergeser memberi ruang untuknya. Penanda
 sendiri di bawah peta, misalnya sumber data atau penafian. Penanda dan catatan disimpan bersama peta, jadi tetap ada
 setiap kali pengaturan diubah.
 
-![Penanda di Bandar Lampung, Bandung, dan Semarang di sekitar Jakarta, dengan catatan](examples/id/location_markers.png)
+![Penanda di Bandar Lampung, Bandung, dan Semarang di sekitar Jakarta, dengan catatan](examples/screenshots/id/location_markers.png)
 
-![Jendela peta lokasi](examples/id/location_dialog.png)
+![Jendela peta lokasi](examples/screenshots/id/location_dialog.png)
 
 Untuk memperbesar, memperkecil, atau mengubah apa pun nanti, buka pengaturannya dengan tiga cara yang sama seperti untuk
 peta tematik (di bawah). Jendela yang sama muncul lagi, dan **OK** menggambar ulang peta di tempat dan ukurannya.
 
 | Kabupaten, 3 kali ukurannya | Titik, selebar 25 km | Kotak, 2 kali ukurannya |
 |---|---|---|
-| ![Sleman](examples/id/location_admin.png) | ![Jakarta](examples/id/location_point.png) | ![Bali](examples/id/location_box.png) |
+| ![Sleman](examples/screenshots/id/location_admin.png) | ![Jakarta](examples/screenshots/id/location_point.png) | ![Bali](examples/screenshots/id/location_box.png) |
 
 Garis wilayah sekitar mengikuti lebar peta: provinsi untuk peta di atas 400 km, kabupaten/kota untuk 100 sampai 400 km,
 dan tingkat ketiga di bawah 100 km. Di luar negara yang ada di komputer ini, peta berwarna abu-abu. Di bawah peta titik
@@ -100,7 +101,7 @@ atau kotak, sebuah catatan menyebut negara di sana yang bisa diunduh, dan **Undu
 
 1. Pilih negara, tingkat, wilayah, dan nama kolom datanya. **Wilayah** bisa dipilih mulai dari admin 2.
 
-   ![Jendela sisipkan peta tematik](examples/id/dialog.png)
+   ![Jendela sisipkan peta tematik](examples/screenshots/id/dialog.png)
 
 2. Tekan **Sisipkan**. Lembar baru muncul, dengan tabel di kiri dan peta di kanan.
 3. Ketik atau tempel nilai di kolom terakhir. Peta dan legenda akan mengikuti.
@@ -149,7 +150,7 @@ di setiap kelas, dan berubah saat Anda memilih. **Terapkan** menggambar ulang pe
 | Skala batang, Arah utara | Skala batang aktif dan arah utara mati sejak awal. Utara selalu di atas di setiap peta |
 | Tampilkan wilayah tetangga | Aktif sejak awal: peta diberi bingkai, dengan wilayah lain di negara yang sama berwarna krem muda, negara lain krem lebih tua dengan garis batas setebal garis tepi peta tetapi berwarna abu-abu, dan laut biru pucat. Tidak satu pun warna ini dipakai untuk "tanpa data". Jika dimatikan, hanya unit yang digambar, tanpa bingkai |
 
-![Jendela pengaturan](examples/id/settings.png)
+![Jendela pengaturan](examples/screenshots/id/settings.png)
 
 ### Cara kerja metode di sini
 
@@ -192,7 +193,7 @@ dan hanya tampil jika muat di dalamnya, setengah huruf dari batas wilayah. Label
 Pada peta Jawa Barat di bawah, dengan 27 unit admin 2, nama dan nilai muat pada ukuran 7 pt di 14 unit. Kota-kota kecil,
 seperti Kota Bogor dan Kota Bandung, tidak berlabel.
 
-![Jawa Barat dengan nama dan nilai](examples/id/labels.png)
+![Jawa Barat dengan nama dan nilai](examples/screenshots/id/labels.png)
 
 Nilai di gambar ini adalah bagian luas setiap kabupaten dan kota terhadap luas provinsinya, dihitung dari kolom luas di
 tabel.
@@ -294,6 +295,11 @@ Keterangan sumber di setiap peta menyebut sumbernya dan menyatakan bahwa batasny
   pengaturan berubah lagi.
 - Letak label memakai aturan kami sendiri, bukan mesin penempatan kartografi. Label yang tidak muat disembunyikan, tidak
   pernah dipindah, dipendekkan, atau ditaruh di luar dengan garis penunjuk.
+- Di Calc, hanya di layar, peta yang digambar oleh `.oxt` 2026.12 yang sudah terbit (dibuat sebelum perbaikan ini) bisa tampak bercelah tipis 1-3 piksel
+  antarwilayah, atau wilayahnya melewati garis pantai, bila peta melintasi beberapa kolom. Ekspor PDF dan gambar tidak
+  terpengaruh. Calc menggeser tiap bentuk sesuai pembulatan piksel kolom tempat bentuk itu bermula. Location Maps kini
+  menggambar semua wilayah dari satu sudut bersama sehingga celah ini tidak muncul; ubah salah satu pengaturan peta lama untuk
+  menggambarnya ulang. Lihat [docs/calc-screen-drift.md](docs/calc-screen-drift.md) (bahasa Inggris).
 
 ## Melepas ekstensi
 

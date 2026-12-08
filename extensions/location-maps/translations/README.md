@@ -68,7 +68,7 @@ the setting is ignored. The menus of LibreOffice itself stay in their language; 
 [HOWTO.md](../HOWTO.md) is the guide in English and [HOWTO.id.md](../HOWTO.id.md) in Bahasa Indonesia. A translated
 guide is welcome too: copy `HOWTO.md` to `HOWTO.xx.md` and use the same words as your translation file, so the guide
 names the buttons as the windows show them. With your language in `translations/`, this makes its pictures in
-`examples/xx/` (Windows only):
+`examples/screenshots/xx/` (Windows only):
 
 ```powershell
 & "C:\Program Files\LibreOffice\program\python.exe" -X utf8 -B extensions/location-maps/tools/screenshots.py xx

@@ -3,10 +3,10 @@
     "C:/Program Files/LibreOffice/program/python.exe" -X utf8 -B tools/screenshots.py en
     "C:/Program Files/LibreOffice/program/python.exe" -X utf8 -B tools/screenshots.py id
 
-en writes to examples/, id to examples/id/. Like tests/oxt_check.py it builds the .oxt, installs it in a private profile
+en writes to examples/screenshots/en/, id to examples/screenshots/id/. Like tests/oxt_check.py it builds the .oxt, installs it in a private profile
 with updates off, and opens the windows on an invisible desktop (Windows only), so the screen and mouse stay free.
 The language is set with LOCATIONMAPS_LANGUAGE. Dialogs are LibreOffice's own picture of its front window, so they
-take the colours of the Windows theme. With en it also writes examples/indonesia_adm2.ods and .png for the README.
+take the colours of the Windows theme. With en it also writes examples/boundary-dataset/indonesia_adm2.ods, and its picture with the others, for the README.
 Do not run it beside oxt_check.py: both use the same invisible desktop.
 """
 import os
@@ -27,7 +27,7 @@ from locationmaps.i18n import t  # noqa: E402
 import uno  # noqa: E402
 
 i18n.use(LANG)
-OUT = ROOT / "examples" / ("" if LANG == "en" else LANG)
+OUT = ROOT / "examples" / "screenshots" / LANG
 OUT.mkdir(parents=True, exist_ok=True)
 TEXT = {
     "en": {"s": "S", "e": "E", "note": "Source: example markers", "share": "Share of area (%)", "before": "Before the map.",
@@ -199,7 +199,7 @@ with office(build(), screen) as (ctx, desk):
         time.sleep(2)
         print(f"Indonesia adm2: {len(rows)} units, thematic insert {took:.1f} s", flush=True)
         picture(maps(x)[-1], "indonesia_adm2.png", 1600)
-        x.storeToURL((OUT / "indonesia_adm2.ods").as_uri(), props(FilterName="calc8"))
+        x.storeToURL((ROOT / "examples" / "boundary-dataset" / "indonesia_adm2.ods").as_uri(), props(FilterName="calc8"))
 
     # 5. A location map in a Writer page. Writer documents stay open: closing one after scripts has crashed LibreOffice.
     w = desk.loadComponentFromURL("private:factory/swriter", "_blank", 0, ())

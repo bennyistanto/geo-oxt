@@ -1,0 +1,134 @@
+mode,index,slot,label,short,side
+class,spi,1,Extremely dry (-2 or less),Extremely dry,dry
+class,spi,2,Severely dry (-2 to -1.5),Severely dry,dry
+class,spi,3,Moderately dry (-1.5 to -1),Moderately dry,dry
+class,spi,4,Near normal (-1 to 1),Near normal,middle
+class,spi,5,Moderately wet (1 to 1.5),Moderately wet,wet
+class,spi,6,Very wet (1.5 to 2),Very wet,wet
+class,spi,7,Extremely wet (2 or more),Extremely wet,wet
+howlong,spi,1,"Dry event, 24 months or more","Dry, 24+ months",dry
+howlong,spi,2,"Dry event, 12 to 23 months","Dry, 12-23 months",dry
+howlong,spi,3,"Dry event, 6 to 11 months","Dry, 6-11 months",dry
+howlong,spi,4,"Dry event, 3 to 5 months","Dry, 3-5 months",dry
+howlong,spi,5,"Dry event, 1 to 2 months","Dry, 1-2 months",dry
+howlong,spi,6,No event running,No event,middle
+howlong,spi,7,"Wet event, 1 to 2 months","Wet, 1-2 months",wet
+howlong,spi,8,"Wet event, 3 to 5 months","Wet, 3-5 months",wet
+howlong,spi,9,"Wet event, 6 to 11 months","Wet, 6-11 months",wet
+howlong,spi,10,"Wet event, 12 to 23 months","Wet, 12-23 months",wet
+howlong,spi,11,"Wet event, 24 months or more","Wet, 24+ months",wet
+status,spi,1,Dry event: deepening,Dry: deepening,dry
+status,spi,2,Dry event: persisting,Dry: persisting,dry
+status,spi,3,Dry event: new,Dry: new,dry
+status,spi,4,Dry event: easing,Dry: easing,dry
+status,spi,5,Dry event: ended,Dry: ended,dry
+status,spi,6,No event running,No event,middle
+status,spi,7,Wet event: ended,Wet: ended,wet
+status,spi,8,Wet event: easing,Wet: easing,wet
+status,spi,9,Wet event: new,Wet: new,wet
+status,spi,10,Wet event: persisting,Wet: persisting,wet
+status,spi,11,Wet event: deepening,Wet: deepening,wet
+pattern,spi,1,Dry cluster: intensifying or persistent,Dry: intensifying,dry
+pattern,spi,2,Dry cluster: consecutive,Dry: consecutive,dry
+pattern,spi,3,Dry cluster: new,Dry: new,dry
+pattern,spi,4,Dry cluster: diminishing,Dry: diminishing,dry
+pattern,spi,5,"Dry cluster: sporadic, oscillating or historical",Dry: sporadic,dry
+pattern,spi,6,No pattern,No pattern,middle
+pattern,spi,7,"Wet cluster: sporadic, oscillating or historical",Wet: sporadic,wet
+pattern,spi,8,Wet cluster: diminishing,Wet: diminishing,wet
+pattern,spi,9,Wet cluster: new,Wet: new,wet
+pattern,spi,10,Wet cluster: consecutive,Wet: consecutive,wet
+pattern,spi,11,Wet cluster: intensifying or persistent,Wet: intensifying,wet
+class,spei,1,Extremely dry (-2 or less),Extremely dry,dry
+class,spei,2,Severely dry (-2 to -1.5),Severely dry,dry
+class,spei,3,Moderately dry (-1.5 to -1),Moderately dry,dry
+class,spei,4,Near normal (-1 to 1),Near normal,middle
+class,spei,5,Moderately wet (1 to 1.5),Moderately wet,wet
+class,spei,6,Very wet (1.5 to 2),Very wet,wet
+class,spei,7,Extremely wet (2 or more),Extremely wet,wet
+howlong,spei,1,"Dry event, 24 months or more","Dry, 24+ months",dry
+howlong,spei,2,"Dry event, 12 to 23 months","Dry, 12-23 months",dry
+howlong,spei,3,"Dry event, 6 to 11 months","Dry, 6-11 months",dry
+howlong,spei,4,"Dry event, 3 to 5 months","Dry, 3-5 months",dry
+howlong,spei,5,"Dry event, 1 to 2 months","Dry, 1-2 months",dry
+howlong,spei,6,No event running,No event,middle
+howlong,spei,7,"Wet event, 1 to 2 months","Wet, 1-2 months",wet
+howlong,spei,8,"Wet event, 3 to 5 months","Wet, 3-5 months",wet
+howlong,spei,9,"Wet event, 6 to 11 months","Wet, 6-11 months",wet
+howlong,spei,10,"Wet event, 12 to 23 months","Wet, 12-23 months",wet
+howlong,spei,11,"Wet event, 24 months or more","Wet, 24+ months",wet
+status,spei,1,Dry event: deepening,Dry: deepening,dry
+status,spei,2,Dry event: persisting,Dry: persisting,dry
+status,spei,3,Dry event: new,Dry: new,dry
+status,spei,4,Dry event: easing,Dry: easing,dry
+status,spei,5,Dry event: ended,Dry: ended,dry
+status,spei,6,No event running,No event,middle
+status,spei,7,Wet event: ended,Wet: ended,wet
+status,spei,8,Wet event: easing,Wet: easing,wet
+status,spei,9,Wet event: new,Wet: new,wet
+status,spei,10,Wet event: persisting,Wet: persisting,wet
+status,spei,11,Wet event: deepening,Wet: deepening,wet
+pattern,spei,1,Dry cluster: intensifying or persistent,Dry: intensifying,dry
+pattern,spei,2,Dry cluster: consecutive,Dry: consecutive,dry
+pattern,spei,3,Dry cluster: new,Dry: new,dry
+pattern,spei,4,Dry cluster: diminishing,Dry: diminishing,dry
+pattern,spei,5,"Dry cluster: sporadic, oscillating or historical",Dry: sporadic,dry
+pattern,spei,6,No pattern,No pattern,middle
+pattern,spei,7,"Wet cluster: sporadic, oscillating or historical",Wet: sporadic,wet
+pattern,spei,8,Wet cluster: diminishing,Wet: diminishing,wet
+pattern,spei,9,Wet cluster: new,Wet: new,wet
+pattern,spei,10,Wet cluster: consecutive,Wet: consecutive,wet
+pattern,spei,11,Wet cluster: intensifying or persistent,Wet: intensifying,wet
+class,eddi,1,"High demand, ED4 (percentile 98 or more)","High demand, ED4",dry
+class,eddi,2,"High demand, ED3 (percentile 95 to 98)","High demand, ED3",dry
+class,eddi,3,"High demand, ED2 (percentile 90 to 95)","High demand, ED2",dry
+class,eddi,4,"High demand, ED1 (percentile 80 to 90)","High demand, ED1",dry
+class,eddi,5,"High demand, ED0 (percentile 70 to 80)","High demand, ED0",dry
+class,eddi,6,Normal demand (percentile 30 to 70),Normal demand,middle
+class,eddi,7,"Low demand, EW0 (percentile 20 to 30)","Low demand, EW0",wet
+class,eddi,8,"Low demand, EW1 (percentile 10 to 20)","Low demand, EW1",wet
+class,eddi,9,"Low demand, EW2 (percentile 5 to 10)","Low demand, EW2",wet
+class,eddi,10,"Low demand, EW3 (percentile 2 to 5)","Low demand, EW3",wet
+class,eddi,11,"Low demand, EW4 (percentile below 2)","Low demand, EW4",wet
+howlong,eddi,1,"High demand event, 24 months or more","High demand, 24+ months",dry
+howlong,eddi,2,"High demand event, 12 to 23 months","High demand, 12-23 months",dry
+howlong,eddi,3,"High demand event, 6 to 11 months","High demand, 6-11 months",dry
+howlong,eddi,4,"High demand event, 3 to 5 months","High demand, 3-5 months",dry
+howlong,eddi,5,"High demand event, 1 to 2 months","High demand, 1-2 months",dry
+howlong,eddi,6,No event running,No event,middle
+howlong,eddi,7,"Low demand event, 1 to 2 months","Low demand, 1-2 months",wet
+howlong,eddi,8,"Low demand event, 3 to 5 months","Low demand, 3-5 months",wet
+howlong,eddi,9,"Low demand event, 6 to 11 months","Low demand, 6-11 months",wet
+howlong,eddi,10,"Low demand event, 12 to 23 months","Low demand, 12-23 months",wet
+howlong,eddi,11,"Low demand event, 24 months or more","Low demand, 24+ months",wet
+status,eddi,1,High demand event: deepening,High demand: deepening,dry
+status,eddi,2,High demand event: persisting,High demand: persisting,dry
+status,eddi,3,High demand event: new,High demand: new,dry
+status,eddi,4,High demand event: easing,High demand: easing,dry
+status,eddi,5,High demand event: ended,High demand: ended,dry
+status,eddi,6,No event running,No event,middle
+status,eddi,7,Low demand event: ended,Low demand: ended,wet
+status,eddi,8,Low demand event: easing,Low demand: easing,wet
+status,eddi,9,Low demand event: new,Low demand: new,wet
+status,eddi,10,Low demand event: persisting,Low demand: persisting,wet
+status,eddi,11,Low demand event: deepening,Low demand: deepening,wet
+pattern,eddi,1,High demand cluster: intensifying or persistent,High demand: intensifying,dry
+pattern,eddi,2,High demand cluster: consecutive,High demand: consecutive,dry
+pattern,eddi,3,High demand cluster: new,High demand: new,dry
+pattern,eddi,4,High demand cluster: diminishing,High demand: diminishing,dry
+pattern,eddi,5,"High demand cluster: sporadic, oscillating or historical",High demand: sporadic,dry
+pattern,eddi,6,No pattern,No pattern,middle
+pattern,eddi,7,"Low demand cluster: sporadic, oscillating or historical",Low demand: sporadic,wet
+pattern,eddi,8,Low demand cluster: diminishing,Low demand: diminishing,wet
+pattern,eddi,9,Low demand cluster: new,Low demand: new,wet
+pattern,eddi,10,Low demand cluster: consecutive,Low demand: consecutive,wet
+pattern,eddi,11,Low demand cluster: intensifying or persistent,Low demand: intensifying,wet
+driver,,1,Dry: rain deficit and high demand,Dry: rain and demand,dry
+driver,,2,"Dry: rain deficit, demand not high",Dry: rain,dry
+driver,,3,"Dry: high demand, rainfall not low",Dry: demand,dry
+driver,,4,Dry: water balance only,Dry: balance only,dry
+driver,,5,"No index at the threshold, or mixed",None or mixed,middle
+driver,,6,Wet: water balance only,Wet: balance only,wet
+driver,,7,"Wet: low demand, rainfall not high",Wet: demand,wet
+driver,,8,"Wet: excess rain, demand not low",Wet: rain,wet
+driver,,9,Wet: excess rain and low demand,Wet: rain and demand,wet

@@ -15,7 +15,8 @@ after you agree (see [Download a country](#download-a-country)). [COUNTRIES.md](
 
 1. Save your work in LibreOffice.
 2. Open Calc, then **Tools > Extensions**, and press **Add**.
-3. Choose `location-maps-2026.12.oxt`, downloaded from the [release](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12). To build it from the repository
+3. Choose `location-maps-2026.12.oxt`, downloaded from the [LibreOffice Extensions site](https://extensions.libreoffice.org/en/extensions/show/99808) or the
+   [release](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12). To build it from the repository
    instead, run `python extensions/location-maps/tools/build_oxt.py`; it is written to `extensions/location-maps/dist/`.
 4. If an older version is installed, LibreOffice asks whether to replace it. Say yes.
 5. Restart LibreOffice when it asks.
@@ -33,7 +34,7 @@ in Writer. It uses the internet only to download a country's boundaries, and onl
 
 Choose **Insert > Location Map...**, or the map button next to Insert Chart. It first asks what you would like to map:
 
-![What would you like to map?](examples/chooser.png)
+![What would you like to map?](examples/screenshots/en/chooser.png)
 
 The pictures in this guide were made by `tools/screenshots.py`, in LibreOffice with a dark theme.
 
@@ -43,7 +44,7 @@ Shows where something is: the place in red, its neighbours, a grid of degrees, a
 In Calc it is drawn on the current sheet, at the selected cell. In Writer it goes in the text where the cursor is, and
 moves with the text. It has no table and does not change by itself.
 
-![A location map of Sleman in a Writer page, between two lines of text](examples/location_writer.png)
+![A location map of Sleman in a Writer page, between two lines of text](examples/screenshots/en/location_writer.png)
 
 | Show | You give | The map shows |
 |---|---|---|
@@ -67,16 +68,16 @@ diamond, star, or text only) and a colour for all of them. Labels sit beside the
 area names make room for them. Markers outside the map are left out. **Note** is your own text under the map, for
 example a source or a disclaimer. Markers and the note are kept with the map, so they survive every change of settings.
 
-![Markers at Bandar Lampung, Bandung and Semarang around Jakarta, with a note](examples/location_markers.png)
+![Markers at Bandar Lampung, Bandung and Semarang around Jakarta, with a note](examples/screenshots/en/location_markers.png)
 
-![The location dialog](examples/location_dialog.png)
+![The location dialog](examples/screenshots/en/location_dialog.png)
 
 To zoom in or out, or change anything else later, open the settings in the same three ways as for a thematic map
 (below). The same dialog comes back, and **OK** redraws the map in its place and at its size.
 
 | Regency, 3 times its size | Point, 25 km across | Box, twice its size |
 |---|---|---|
-| ![Sleman](examples/location_admin.png) | ![Jakarta](examples/location_point.png) | ![Bali](examples/location_box.png) |
+| ![Sleman](examples/screenshots/en/location_admin.png) | ![Jakarta](examples/screenshots/en/location_point.png) | ![Bali](examples/screenshots/en/location_box.png) |
 
 Context lines follow the width of the map: provinces above 400 km, districts from 100 to 400 km, the third level below
 100 km. Outside the countries on this computer the map is grey. Under a point or box map, a note names the countries
@@ -86,7 +87,7 @@ there that can be downloaded, and **Download...** fetches them.
 
 1. Choose the country, the level, the area and the name of the data column. **Area** becomes available from adm2.
 
-   ![The insert dialog](examples/dialog.png)
+   ![The insert dialog](examples/screenshots/en/dialog.png)
 
 2. Press **Insert**. A new sheet appears, with the table on the left and the map on the right.
 3. Type or paste values in the last column. The map and legend follow.
@@ -135,7 +136,7 @@ many units fall in each, and changes as you choose. **Apply** redraws the map an
 | Scale bar, North arrow | Scale bar on, north arrow off by default. North is up in every map |
 | Show neighbours | On by default: the map sits in a frame, with the rest of the country in light beige, other countries in a darker beige with their borders as wide as the map's outline but grey, and the sea in pale blue. None of these is a "no data" colour. Off draws the units alone, without a frame |
 
-![The settings dialog](examples/settings.png)
+![The settings dialog](examples/screenshots/en/settings.png)
 
 ### How the methods work here
 
@@ -173,7 +174,7 @@ inside, half a letter clear of the border. Labels are white on dark colours.
 On the map of Jawa Barat below, with 27 units at admin level 2, names and values fit at 7 pt in 14 of them. Small cities,
 such as Kota Bogor and Kota Bandung, have no label.
 
-![Jawa Barat with names and values](examples/labels.png)
+![Jawa Barat with names and values](examples/screenshots/en/labels.png)
 
 The values in this picture are each regency's and city's share of its province's area, calculated from the table's area
 column.
@@ -269,6 +270,10 @@ Each map's credit line names its source and says that it is simplified.
   a value or of settings.
 - Label places are our own rule, not a cartographic placement engine. A label that does not fit is hidden, never moved,
   shortened or put outside with a leader line.
+- In Calc, on screen only, maps drawn by the published 2026.12 `.oxt` (built before this fix) can show thin gaps of 1-3 pixels between
+  areas, or areas past the coast, when the map spans several columns. PDF and image exports are not affected. Calc
+  moves each shape by the pixel rounding of the column it starts in. Location Maps now draws all areas from one shared
+  corner, which avoids it; change any setting of an older map to redraw it. See [docs/calc-screen-drift.md](docs/calc-screen-drift.md).
 
 ## Remove it
 
