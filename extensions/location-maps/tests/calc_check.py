@@ -17,6 +17,8 @@ from locationmaps import calc  # noqa: E402
 
 out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
+for lock in out.glob(".~lock.*#"):  # left by an earlier run, which ends LibreOffice by force. It would stop the saving
+    lock.unlink()
 fails = 0
 
 

@@ -2,6 +2,9 @@
 
 Translations come from translations/*.md (see translations/README.md). The build puts them in the extension, writes the
 menu titles and the description in every language, and reports texts that are missing or keep the wrong {names}.
+
+It also writes update.xml, which LibreOffice reads from the main branch on GitHub to see whether there is a newer version.
+Push it together with the release, not before: it points at the release's file.
 """
 import re
 import sys
@@ -15,6 +18,7 @@ TRANSLATIONS = ROOT / "translations"
 sys.path.insert(0, str(SRC / "pythonpath"))
 from locationmaps import i18n  # noqa: E402
 
+RELEASES = "https://github.com/bennyistanto/geo-oxt/releases"
 MENU_KEYS = ("menu.insert", "menu.settings", "toolbar.insert", "toolbar.settings")
 
 
@@ -81,6 +85,22 @@ def description(langs):
     return xml, texts
 
 
+def update_file(version):
+    """The answer to LibreOffice's update check: the version on offer, the LibreOffice it needs, and where to get it."""
+    xml = (SRC / "description.xml").read_text("utf8")
+    head, needs = re.search(r"^.*?<identifier[^>]*/>", xml, re.S)[0], re.search(r"  <dependencies>.*?</dependencies>", xml, re.S)[0]
+    tag = f"{RELEASES}/tag/location-maps-{version}"
+    return f"""{head}
+  <version value="{version}"/>
+{needs}
+  <update-download>
+    <src xlink:href="{RELEASES}/download/location-maps-{version}/location-maps-{version}.oxt"/>
+  </update-download>
+  <release-notes><src lang="en" xlink:href="{tag}"/></release-notes>
+</description>
+"""
+
+
 def build(quiet=False):
     version = re.search(r'<version value="([^"]+)"', (SRC / "description.xml").read_text("utf8"))[1]
     langs = languages()
@@ -92,6 +112,7 @@ def build(quiet=False):
     made = {"Addons.xcu": addons(langs)}
     made["description.xml"], descriptions = description(langs)
     made.update(descriptions)
+    (ROOT / "update.xml").write_text(update_file(version), encoding="utf8")
     out = ROOT / "dist" / f"location-maps-{version}.oxt"
     out.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

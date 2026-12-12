@@ -2,12 +2,13 @@
 
 [English](HOWTO.md) | Bahasa Indonesia
 
-Location Maps menyisipkan peta negara dan wilayah administratifnya ke LibreOffice Calc dan Writer: peta lokasi yang
+Location Maps menyisipkan peta negara dan wilayah administratifnya ke LibreOffice Calc, Writer, Draw, dan Impress: peta lokasi yang
 menunjukkan letak suatu tempat, dan peta tematik yang diwarnai dari sebuah tabel. Panduan ini membahas cara memasang,
-membuat dan mengubah peta, mengunduh negara, hal yang belum bisa dilakukan, dan cara melepasnya. Versi 2026.12.
+membuat dan mengubah peta, mengunduh negara, hal yang belum bisa dilakukan, dan cara melepasnya. Versi 2026.12.1.
 
-Diuji dengan LibreOffice 26.2.4.1 di Windows. Diperlukan versi 26.2 atau yang lebih baru, karena versi yang lebih lama
-belum pernah dicoba.
+Diuji dengan LibreOffice 26.8.3.1 di Windows (versi 2026.12 dengan 26.2.4.1). Diperlukan versi 26.2 atau yang lebih baru, karena versi yang lebih lama
+belum pernah dicoba. Draw dan Impress memerlukan LibreOffice 26.8.3 atau yang lebih baru, dan sudah diuji dengan
+26.8.3.1. Keduanya baru di versi 2026.12.1.
 
 **Bahasa dalam panduan ini.** Teks Location Maps ditulis seperti yang tampil dalam bahasa Indonesia. Ekstensi memakai
 bahasa yang dipakai LibreOffice untuk menunya sendiri; untuk melihat teksnya dalam bahasa Indonesia di LibreOffice
@@ -22,21 +23,29 @@ berbahasa Indonesia, jadi bisa sedikit berbeda.
 
 1. Simpan pekerjaan Anda di LibreOffice.
 2. Buka Calc, lalu **Tools > Extensions** (Alat > Ekstensi), dan tekan **Add** (Tambah).
-3. Pilih `location-maps-2026.12.oxt`, yang diunduh dari [situs LibreOffice Extensions](https://extensions.libreoffice.org/en/extensions/show/99808) atau
-   [rilis](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12). Untuk membuatnya sendiri dari repositori,
+3. Pilih `location-maps-2026.12.1.oxt`, yang diunduh dari [situs LibreOffice Extensions](https://extensions.libreoffice.org/en/extensions/show/99808) atau
+   [rilis](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12.1). Untuk membuatnya sendiri dari repositori,
    jalankan `python extensions/location-maps/tools/build_oxt.py`; hasilnya ada di `extensions/location-maps/dist/`.
 4. Jika versi lama sudah terpasang, LibreOffice bertanya apakah akan menggantinya. Jawab ya.
 5. Mulai ulang LibreOffice saat diminta.
 
+Mulai versi 2026.12.1, **Tools > Extensions > Check for Updates** (Alat > Ekstensi > Periksa Pembaruan) menemukan versi yang
+lebih baru dan memasangnya. Versi 2026.12 belum bisa, jadi perbarui sekali secara manual dengan langkah di atas.
+
 Ekstensi menambahkan dua tombol di samping **Sisipkan Bagan** (Insert Chart) pada bilah alat standar, dan dua butir di
-menu **Sisipkan** (Insert), di Calc dan di Writer. Ekstensi memakai internet hanya untuk mengunduh batas wilayah suatu
-negara, dan hanya setelah bertanya.
+menu **Sisipkan** (Insert), di Calc, Writer, Draw, dan Impress. Ekstensi memakai internet untuk dua hal:
+
+- **Batas wilayah:** mengunduh batas wilayah suatu negara, dan hanya setelah bertanya.
+- **Pembaruan:** LibreOffice membaca sebuah berkas kecil di GitHub untuk melihat apakah ada versi yang lebih baru. Ini terjadi
+  saat Anda menekan Check for Updates, dan juga pada pemeriksaan berkala LibreOffice sendiri bila diaktifkan (Tools > Options >
+  LibreOffice > Online Update). LibreOffice mengirim versinya, sistem operasi Anda dan bahasanya, dan tidak mengirim apa pun
+  tentang peta Anda.
 
 | Di | Peta lokasi | Peta tematik |
 |---|---|---|
 | Calc | Di lembar yang sedang dibuka, pada sel yang dipilih | Di lembar baru bersama tabelnya |
 | Writer | Di dalam teks pada posisi kursor, seperti sebuah karakter besar, diperkecil agar muat selebar teks | Tidak tersedia: memerlukan tabel |
-| Impress, Draw | Belum: LibreOffice 26.2.4.1 macet di sana saat dokumen ditutup (lihat Batasan yang diketahui) | Tidak tersedia |
+| Draw, Impress (LibreOffice 26.8.3 atau yang lebih baru) | Di tengah halaman atau salindia yang sedang dibuka, diperkecil agar muat di dalam marginnya | Tidak tersedia: memerlukan tabel |
 
 ## Menyisipkan peta
 
@@ -52,9 +61,11 @@ dengan tema gelap.
 
 Menunjukkan letak sesuatu: tempat itu berwarna merah, wilayah sekitarnya, grid derajat, judul, arah utara, dan skala
 batang. Di Calc, peta digambar di lembar yang sedang dibuka, pada sel yang dipilih. Di Writer, peta masuk ke dalam teks
-di posisi kursor dan ikut bergeser bersama teks. Peta lokasi tidak punya tabel dan tidak berubah dengan sendirinya.
+di posisi kursor dan ikut bergeser bersama teks. Di Draw dan Impress, peta berada di tengah halaman atau salindia. Peta lokasi tidak punya tabel dan tidak berubah dengan sendirinya.
 
 ![Peta lokasi Sleman di halaman Writer, di antara dua baris teks](examples/screenshots/id/location_writer.png)
+
+![Peta yang sama di salindia Impress](examples/screenshots/id/location_impress.png)
 
 | Tampilkan | Yang Anda isi | Yang ditampilkan peta |
 |---|---|---|
@@ -227,9 +238,11 @@ Daftar periksa untuk mencoba setiap bagian, juga untuk penguji.
 | Peta lokasi diperkecil, lalu cakupan diperbesar | Peta tetap pada ukuran dan tempat barunya |
 | Penanda, lalu cakupan diperbesar atau diperkecil | Penanda tetap di tempatnya |
 | Baris penanda dengan salah ketik | OK berwarna abu-abu, dan pesannya menyebut nomor baris |
+| Semua program: salin peta lokasi, lalu ubah pengaturan salinannya | Hanya salinannya yang berubah |
 | Writer: ketik satu baris, sisipkan peta lokasi, lanjutkan mengetik | Peta berada di dalam teks dan bergeser bersamanya |
 | Writer: klik kanan peta, atau pilih peta lalu Sisipkan > Pengaturan Peta Lokasi | Pengaturan terbuka, dan OK menggambar ulang di tempat |
-| Writer: Sisipkan > Peta Lokasi | "Peta tematik" berwarna abu-abu dan menyebut bahwa ia memerlukan Calc |
+| Writer, Draw, Impress: Sisipkan > Peta Lokasi | "Peta tematik" berwarna abu-abu dan menyebut bahwa ia memerlukan Calc |
+| Draw atau Impress: sisipkan peta lokasi, urungkan, ulangi | Peta hilang lalu muncul kembali, masing-masing satu langkah |
 | Wilayah administratif di negara bertanda "(unduh ... MB)", lalu Sisipkan | Pertanyaan menyebut negara, ukuran, dan folder. No tidak mengunduh apa pun; Yes mengunduh, lalu menyisipkan peta |
 | Hal yang sama di jendela peta tematik | Pertanyaan yang sama, lalu lembar baru dengan tabel dan peta |
 | Unduh... tanpa koneksi internet | Pesan menyebut bahwa batas wilayah tidak dapat diunduh. Tidak ada berkas setengah jadi yang tertinggal |
@@ -270,9 +283,9 @@ Keterangan sumber di setiap peta menyebut sumbernya dan menyatakan bahwa batasny
   LibreOffice.
 - Bahasa: Inggris dan Indonesia. Nama tingkat administratif (Province, District) tetap dalam bahasa Inggris, dan angka
   tetap memakai titik desimal. Teks di peta memakai bahasa yang dipakai saat peta terakhir digambar.
-- Belum ada menu di Impress dan Draw. LibreOffice 26.2.4.1 macet saat dokumen Draw atau Impress ditutup setelah sebuah
-  skrip memberi teks pada bentuk-bentuknya, dengan atau tanpa ekstensi ini
-  ([tdf#174787](https://bugs.documentfoundation.org/show_bug.cgi?id=174787)).
+- Di Draw dan Impress, menunya hanya menampilkan pesan pada LibreOffice yang lebih lama dari 26.8.3. LibreOffice 26.2.4.1
+  macet saat dokumen Draw atau Impress ditutup setelah sebuah skrip memberi teks pada bentuk-bentuknya, dengan atau tanpa
+  ekstensi ini ([tdf#174787](https://bugs.documentfoundation.org/show_bug.cgi?id=174787)). Pada 26.8.3.1 tidak.
 - Dalam pemeriksaan otomatis, menutup dokumen Writer setelah rangkaian langkah yang panjang (sisipkan, pengaturan,
   urungkan, ulangi, simpan, buka lagi, dengan belasan jendela terbuka) membuat LibreOffice macet pada 2 dari 3 kali
   percobaan, di tempat yang sama dengan masalah Draw. Menyisipkan peta lalu menutup dokumen berjalan lancar pada 9 dari 9
@@ -295,9 +308,9 @@ Keterangan sumber di setiap peta menyebut sumbernya dan menyatakan bahwa batasny
   pengaturan berubah lagi.
 - Letak label memakai aturan kami sendiri, bukan mesin penempatan kartografi. Label yang tidak muat disembunyikan, tidak
   pernah dipindah, dipendekkan, atau ditaruh di luar dengan garis penunjuk.
-- Di Calc, hanya di layar, peta yang digambar oleh `.oxt` 2026.12 yang sudah terbit (dibuat sebelum perbaikan ini) bisa tampak bercelah tipis 1-3 piksel
+- Di Calc, hanya di layar, peta yang digambar oleh versi 2026.12 bisa tampak bercelah tipis 1-3 piksel
   antarwilayah, atau wilayahnya melewati garis pantai, bila peta melintasi beberapa kolom. Ekspor PDF dan gambar tidak
-  terpengaruh. Calc menggeser tiap bentuk sesuai pembulatan piksel kolom tempat bentuk itu bermula. Location Maps kini
+  terpengaruh. Calc menggeser tiap bentuk sesuai pembulatan piksel kolom tempat bentuk itu bermula. Sejak 2026.12.1, Location Maps
   menggambar semua wilayah dari satu sudut bersama sehingga celah ini tidak muncul; ubah salah satu pengaturan peta lama untuk
   menggambarnya ulang. Lihat [docs/calc-screen-drift.md](docs/calc-screen-drift.md) (bahasa Inggris).
 

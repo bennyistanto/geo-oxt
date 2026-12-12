@@ -42,7 +42,7 @@ Give every area the same top-left bounding-box corner, so they all start in the 
 together. A zero-size ring does it: three identical points at the top left of all the areas, added to each one. It has
 no area and draws nothing: in a PNG export at 3.8 px/mm, a ring with a 0.35 mm line left no pixel (a scratch test, not kept).
 
-Location Maps does this in `calc.py` since 2026-12-07 (after the 2026.12 `.oxt` was published on 2026-12-06; the version stays 2026.12), for thematic and location maps:
+Location Maps does this in `calc.py` since version 2026.12.1, for thematic and location maps:
 
 ```python
 def _shared_corner(later):
@@ -62,7 +62,7 @@ The box of a location map gets it too, so it stays on the areas under it. Labels
 corner, so they do not move.
 
 Recolouring still works (it changes fills, not geometry), and scaling or moving the group afterwards keeps the shared
-corner. Maps drawn by the published 2026.12 `.oxt` (release and Extensions site, built before the fix) get the corner the next time they are redrawn, for example by changing a
+corner. Maps drawn by version 2026.12 get the corner the next time they are redrawn, for example by changing a
 setting.
 
 Labels, legend boxes and the scale bar still move by their own column's error. A pixel there does not show.

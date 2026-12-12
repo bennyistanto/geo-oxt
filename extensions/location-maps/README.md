@@ -3,12 +3,12 @@
 <img src="assets/logo-256.png" alt="Location Maps logo: spreadsheet cells turning into coloured map regions" width="112" align="right">
 
 Pick a country and an admin level, and get a map together with the table that drives it. The aim is study area
-figures and thematic maps in Calc, Writer and Impress. Location maps work in Calc and Writer; thematic maps in Calc.
+figures and thematic maps in Calc, Writer and Impress. Location maps work in Calc, Writer, Draw and Impress; thematic maps in Calc.
 
-- **Status:** version 2026.12 installs in LibreOffice 26.2 and works in Calc and Writer (see [Where it works](#where-it-works)), for the 318 countries and territories in [COUNTRIES.md](COUNTRIES.md). It makes location maps (an area,
+- **Status:** version 2026.12.1, for LibreOffice 26.2 or later, works in Calc and Writer, and in Draw and Impress with LibreOffice 26.8.3 or later; tested with 26.8.3.1, not again with 26.2 (see [Where it works](#where-it-works)), for the 318 countries and territories in [COUNTRIES.md](COUNTRIES.md). It makes location maps (an area,
   a point or a box) and thematic maps with map settings like a GIS
 - **How to use it:** [HOWTO.md](HOWTO.md) covers installing, making and changing maps, downloads, limits and removing it (in Indonesian: [HOWTO.id.md](HOWTO.id.md))
-- **Download:** `location-maps-2026.12.oxt` from the [LibreOffice Extensions site](https://extensions.libreoffice.org/en/extensions/show/99808) (listed on 2026-12-07) or the [release](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12)
+- **Download:** `location-maps-2026.12.1.oxt` from the [LibreOffice Extensions site](https://extensions.libreoffice.org/en/extensions/show/99808) (2026.12 listed on 2026-12-07) or the [release](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12.1)
 - **Versions:** the year and month of the release, `YYYY.MM`. Each release has two git tags: `location-maps-YYYY.MM` for the
   `.oxt` and `packs-YYYY.MM` for the boundary packs. A second release in the same month adds a number, as in `2026.12.1`
 
@@ -18,17 +18,21 @@ figures and thematic maps in Calc, Writer and Impress. Location maps work in Cal
 |---|---|---|
 | Calc | Yes: on the current sheet, at the selected cell | Yes: a new sheet with the table and the map |
 | Writer | Yes: in the text at the cursor, as a character, shrunk to fit the text width | No: a thematic map needs a table. Make it in Calc and copy it |
-| Impress, Draw | Not yet (see below) | No |
+| Draw, Impress | Yes, with LibreOffice 26.8.3 or later: in the middle of the page or slide. New in 2026.12.1 | No |
 
-In Writer the menu entries and buttons are the same as in Calc. The first window greys out "A thematic map" and says it
+In Writer, Draw and Impress the menu entries and buttons are the same as in Calc. The first window greys out "A thematic map" and says it
 works in Calc only.
 
-**Why not Impress and Draw yet.** The code can draw there, with undo and settings, but LibreOffice 26.2.4.1 crashes when
-a Draw or Impress document is closed after a script has given text to its shapes. It does so without this extension too:
-a script that adds one text box to a new drawing and closes it crashed in most runs, while the same script without the
-text did not (checked on 2026-12-05 on Windows 11, in real windows and headless; crash dumps point at LibreOffice's own
-window code). Reported as [tdf#174787](https://bugs.documentfoundation.org/show_bug.cgi?id=174787). A crash loses unsaved work, so the menus stay out of Impress and Draw until a LibreOffice release that does
-not crash. Whether a map copied from Writer or Calc into a slide avoids the crash has not been tested.
+**Why Draw and Impress need 26.8.3.** LibreOffice 26.2.4.1 crashes when a Draw or Impress document is closed after a
+script has given text to its shapes, with or without this extension (checked on 2026-12-05, Windows 11). Reported as
+[tdf#174787](https://bugs.documentfoundation.org/show_bug.cgi?id=174787). 26.8.3.1 no longer crashes with the script in
+that report (10 of 10 runs clean, 2026-12-11). Versions in between have not been tried. A crash loses unsaved work, so on
+older versions the menu entries show a message instead of drawing.
+
+The extension also had to change. Its own undo action (`Placed` in `calc.py`) held the map after the document was closed,
+and that crashed 26.8.3.1 too: a sequence of insert, change, undo, redo, save, reopen, change and close crashed 4 of 6
+runs in Draw and 4 of 6 in Impress. The action now lets go when the document closes, and the same sequence ran clean in 6
+of 6 runs in each (2026-12-12).
 
 ## Languages
 
@@ -67,7 +71,7 @@ Each map's credit line names its source and says that it is simplified.
 |---|---|---|
 | **Boundary packs** | Simplified boundaries and names, one file per country and level. Indonesia ships inside the extension; the other areas are downloaded when first used | In 2026.12 |
 | **Thematic maps** | Draw the units, create the table, recolour when values change | In 2026.12, Calc only |
-| **Location maps** | Show an admin area, a point or a box on its country, with markers and a note | In 2026.12, Calc and Writer |
+| **Location maps** | Show an admin area, a point or a box on its country, with markers and a note | Calc and Writer in 2026.12, Draw and Impress in 2026.12.1 |
 | **Name matching** | Link pasted place names to units, with review of weak matches | Planned |
 | **Backdrop** | Put OSM or satellite imagery behind the map, or insert a plain basemap | Planned |
 
@@ -88,12 +92,20 @@ Each map's credit line names its source and says that it is simplified.
   extension, so they show even when their own packs were never downloaded
 - English and Bahasa Indonesia
 
+**In 2026.12.1:**
+
+- Location maps in Draw and Impress, with LibreOffice 26.8.3 or later
+- LibreOffice can find newer versions from here on (see [Updates](#updates))
+- Fixed: right-clicking a location map offers its settings, also after opening the file again
+- Fixed: the settings of a copied location map change that copy, not the first one
+- Fixed: in Writer, a map goes in while a map, shape or frame is selected
+- Fixed: areas no longer slip 1-3 pixels apart on screen in Calc ([docs/calc-screen-drift.md](docs/calc-screen-drift.md))
+
 **Next:**
 
 - Location maps: a country inset, and a box that can be dragged
 - Thematic maps in Writer and Impress as an embedded spreadsheet. Test that by hand first: double-click, edit a value,
   click out
-- Location maps in Impress and Draw, once LibreOffice no longer crashes there (see above)
 - Name matching: from adm1 down, with a score, a review dialog, and memory of confirmed matches
 
 **Later:**
@@ -250,10 +262,27 @@ point or box map it offers the countries that overlap the extent.
 - Each file is written as `.part`, checked against the SHA-256 in the catalogue, then renamed. A failed or wrong download
   leaves nothing behind and shows the reason.
 - Only the pack files are requested, from the `base_url` in `catalogue.json`. No other data is sent.
+- Updates are separate: LibreOffice itself reads `update.xml` from GitHub (see [Updates](#updates)).
 - Checked on 2026-12-05 with a local web server standing in for GitHub, in the location and thematic windows
-  (`tests/test_download.py` and a LibreOffice run). The release `packs-2026.12` was published on 2026-12-06 with all
-  820 packs. On 2026-12-07 a request without signing in for one of them got HTTP 200, but a download from it through the
-  extension has not been tested yet.
+  (`tests/test_download.py` and a LibreOffice run). On 2026-12-12, Tonga's four packs were
+  downloaded from the published release inside LibreOffice 26.8.3.1, matched the catalogue, and were mapped. The release `packs-2026.12` was
+  published on 2026-12-06 with all 820 packs.
+
+## Updates
+
+`src/description.xml` names an update address: [update.xml](update.xml) on the `main` branch. It holds the newest version, the
+LibreOffice it needs and the address of the release's `.oxt`. `tools/build_oxt.py` writes it from `src/description.xml`, so it
+must be pushed together with the release.
+
+- LibreOffice reads it for Tools > Extensions > Check for Updates, and in its own regular update check if that is on
+  ([updatecheck.cxx](https://github.com/LibreOffice/core/blob/master/extensions/source/update/check/updatecheck.cxx)). It sends
+  its version and build, the operating system and the language
+  ([updatefeed.cxx](https://github.com/LibreOffice/core/blob/master/extensions/source/update/feed/updatefeed.cxx)).
+- Only `https` addresses are used; LibreOffice skips others without a message.
+- Checked on 2026-12-12 with LibreOffice 26.8.3.1: a copy numbered 2025.12 or 2026.11 was offered 2026.12 from a file on GitHub,
+  copies numbered 2026.12, 2026.12.1 and 2027.01 were not. With this file's content, set to 2026.12 and handed over by the test,
+  LibreOffice's update window downloaded the published `.oxt` from GitHub and installed it.
+- The LibreOffice default, the list of the Extensions site, was empty on 2026-12-12, so 2026.12 does not learn of updates.
 
 ## Map and table in Calc
 
@@ -282,15 +311,17 @@ from dropdowns with plain formulas, no macros, next to a calendar heatmap and a 
 | `src/pythonpath/locationmaps/i18n.py` | Texts in the language of LibreOffice, from `translations/` |
 | `src/component.py` | Commands, the insert dialog, the right-click entry, and reconnecting maps when a file opens |
 | `src/Addons.xcu`, `src/Jobs.xcu`, `src/icons/` | Menu entries, toolbar buttons and their icons, and the job that runs on opening |
-| `tools/build_oxt.py` | Builds `dist/location-maps-2026.12.oxt` (7,808 kB, most of it the Indonesia packs and the world outlines). `dist/` is not in git |
+| `tools/build_oxt.py` | Builds `dist/location-maps-2026.12.1.oxt` (7,810 kB, most of it the Indonesia packs and the world outlines). `dist/` is not in git |
 | `tools/screenshots.py` | Makes the pictures in `examples/screenshots/en/` and `examples/screenshots/id/`, and the sample `examples/boundary-dataset/indonesia_adm2.ods`, with the built extension. Windows only |
 | `tools/build_logo.py`, `assets/` | The logo (SVG, and PNG at 512, 256, 128 and 64 px), for the Extensions site and this README. Needs matplotlib and shapely |
 | `tests/test_*.py` | Tests without LibreOffice, run with pytest: packs, styles, location maps, building packs, downloads, translations |
 | `tests/calc_check.py` | Map and table check in a headless LibreOffice, without installing |
 | `tests/oxt_check.py` | Installs the `.oxt` in a temporary profile and uses it with mouse and keyboard. Windows only |
+| `tests/drawing_check.py` | The same in Draw, Impress and Writer: the Insert menu, the windows, undo, right-click, and closing without a crash. Windows only |
 | `tests/undo_crash.py` | Reproduces a LibreOffice bug that the extension works around |
 
-What the checks confirm, on Windows with LibreOffice 26.2.4:
+What the checks confirm, on Windows. Times were measured with LibreOffice 26.2.4; the checks also pass with 26.8.3.1
+(2026-12-12):
 
 - Indonesia's 514 regencies and cities are inserted as a thematic map, table and all, in 6.9 to 7.5 s with the frame and
   neighbours (four headless runs on 2026-12-06, through the macro interface; 6.5 to 6.8 s in three runs of
@@ -347,7 +378,7 @@ Settings names are the keys of `DEFAULT` in `style.py` for thematic maps and of 
 **Boundaries on this computer.** The extension looks for packs first in `locationmaps/packs` in the LibreOffice user profile,
 where downloads go, then in the ones it ships with.
 
-**A LibreOffice bug.** In 26.2.4.1, undo ends the program when one undo step names a shape and adds a named range on a new sheet.
+**A LibreOffice bug.** In 26.2.4.1 and 26.8.3.1 (0 of 3 runs survived, 2026-12-12), undo ends the program when one undo step names a shape and adds a named range on a new sheet.
 Either one alone is fine. The extension names shapes without recording it for undo. The bug has not been reported yet.
 
 **Test profiles must have updates off.** On 2026-12-05, a test run with a temporary profile made LibreOffice update its own
@@ -355,11 +386,7 @@ installation from 26.2.3.2 to 26.2.4.1. `tests/office.py` switches updates off b
 
 ## Next steps
 
-1. Download a country from the published `packs-2026.12` inside LibreOffice, and check it against the catalogue (so far
-   only tested against a local server; see [Downloads](#downloads)).
-2. Rebuild the 2026.12 `.oxt` with the fix for map areas slipping apart on screen in Calc
-   ([docs/calc-screen-drift.md](docs/calc-screen-drift.md)), in the source since 2026-12-07. The version stays 2026.12. Replace it on the release and on the
-   [Extensions site](https://extensions.libreoffice.org/en/extensions/show/99808).
+1. Submit 2026.12.1 to the [Extensions site](https://extensions.libreoffice.org/en/extensions/show/99808).
 
 Before name matching:
 

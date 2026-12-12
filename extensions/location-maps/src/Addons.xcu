@@ -7,19 +7,19 @@
           <prop oor:name="MergePoint"><value>.uno:InsertMenu\.uno:InsertObjectChart</value></prop>
           <prop oor:name="MergeCommand"><value>AddAfter</value></prop>
           <prop oor:name="MergeFallback"><value>AddPath</value></prop>
-          <prop oor:name="MergeContext"><value>com.sun.star.sheet.SpreadsheetDocument,com.sun.star.text.TextDocument</value></prop>
+          <prop oor:name="MergeContext"><value>com.sun.star.sheet.SpreadsheetDocument,com.sun.star.text.TextDocument,com.sun.star.drawing.DrawingDocument,com.sun.star.presentation.PresentationDocument</value></prop>
           <node oor:name="MenuItems">
             <node oor:name="M1" oor:op="replace">
               <prop oor:name="Title"><value xml:lang="en-US">Location Map...</value></prop>
               <prop oor:name="URL"><value>service:geooxt.locationmaps.Insert?</value></prop>
               <prop oor:name="Target"><value>_self</value></prop>
-              <prop oor:name="Context"><value>com.sun.star.sheet.SpreadsheetDocument,com.sun.star.text.TextDocument</value></prop>
+              <prop oor:name="Context"><value>com.sun.star.sheet.SpreadsheetDocument,com.sun.star.text.TextDocument,com.sun.star.drawing.DrawingDocument,com.sun.star.presentation.PresentationDocument</value></prop>
             </node>
             <node oor:name="M2" oor:op="replace">
               <prop oor:name="Title"><value xml:lang="en-US">Location Map Settings...</value></prop>
               <prop oor:name="URL"><value>service:geooxt.locationmaps.Settings?</value></prop>
               <prop oor:name="Target"><value>_self</value></prop>
-              <prop oor:name="Context"><value>com.sun.star.sheet.SpreadsheetDocument,com.sun.star.text.TextDocument</value></prop>
+              <prop oor:name="Context"><value>com.sun.star.sheet.SpreadsheetDocument,com.sun.star.text.TextDocument,com.sun.star.drawing.DrawingDocument,com.sun.star.presentation.PresentationDocument</value></prop>
             </node>
           </node>
         </node>
@@ -32,20 +32,20 @@
           <prop oor:name="MergePoint"><value>.uno:InsertObjectChart</value></prop>
           <prop oor:name="MergeCommand"><value>AddAfter</value></prop>
           <prop oor:name="MergeFallback"><value>AddLast</value></prop>
-          <prop oor:name="MergeContext"><value>com.sun.star.sheet.SpreadsheetDocument,com.sun.star.text.TextDocument</value></prop>
+          <prop oor:name="MergeContext"><value>com.sun.star.sheet.SpreadsheetDocument,com.sun.star.text.TextDocument,com.sun.star.drawing.DrawingDocument,com.sun.star.presentation.PresentationDocument</value></prop>
           <node oor:name="ToolBarItems">
             <node oor:name="B1" oor:op="replace">
               <prop oor:name="Title"><value xml:lang="en-US">Location Map</value></prop>
               <prop oor:name="URL"><value>service:geooxt.locationmaps.Insert?</value></prop>
               <prop oor:name="Target"><value>_self</value></prop>
-              <prop oor:name="Context"><value>com.sun.star.sheet.SpreadsheetDocument,com.sun.star.text.TextDocument</value></prop>
+              <prop oor:name="Context"><value>com.sun.star.sheet.SpreadsheetDocument,com.sun.star.text.TextDocument,com.sun.star.drawing.DrawingDocument,com.sun.star.presentation.PresentationDocument</value></prop>
               <prop oor:name="ControlType"><value>ImageButton</value></prop>
             </node>
             <node oor:name="B2" oor:op="replace">
               <prop oor:name="Title"><value xml:lang="en-US">Location Map Settings</value></prop>
               <prop oor:name="URL"><value>service:geooxt.locationmaps.Settings?</value></prop>
               <prop oor:name="Target"><value>_self</value></prop>
-              <prop oor:name="Context"><value>com.sun.star.sheet.SpreadsheetDocument,com.sun.star.text.TextDocument</value></prop>
+              <prop oor:name="Context"><value>com.sun.star.sheet.SpreadsheetDocument,com.sun.star.text.TextDocument,com.sun.star.drawing.DrawingDocument,com.sun.star.presentation.PresentationDocument</value></prop>
               <prop oor:name="ControlType"><value>ImageButton</value></prop>
             </node>
           </node>

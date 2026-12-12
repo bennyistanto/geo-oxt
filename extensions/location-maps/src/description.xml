@@ -2,9 +2,12 @@
 <description xmlns="http://openoffice.org/extensions/description/2006" xmlns:xlink="http://www.w3.org/1999/xlink"
              xmlns:l="http://libreoffice.org/extensions/description/2011">
   <identifier value="geo-oxt.locationmaps"/>
-  <version value="2026.12"/>
+  <version value="2026.12.1"/>
   <display-name><name lang="en">Location Maps</name></display-name>
   <extension-description><src lang="en" xlink:href="description-en.txt"/></extension-description>
+  <update-information>
+    <src xlink:href="https://raw.githubusercontent.com/bennyistanto/geo-oxt/main/extensions/location-maps/update.xml"/>
+  </update-information>
   <dependencies>
     <l:LibreOffice-minimal-version value="26.2" name="LibreOffice 26.2"/>
   </dependencies>

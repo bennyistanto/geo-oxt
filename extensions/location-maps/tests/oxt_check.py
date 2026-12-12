@@ -372,8 +372,10 @@ with office(build(), screen) as (ctx, desk):
 
     shapes, g = location("show=box&box=27.5,-16,29,-15&around=2&title=Study area")
     f, box = shapes.get("frame"), shapes.get("target")
-    xs = [q.X for ring in box.PolyPolygon for q in ring] if box is not None else [0]
-    ys = [q.Y for ring in box.PolyPolygon for q in ring] if box is not None else [0]
+    # Without the zero-size ring at the corner of the map, which keeps the areas together on screen (docs/calc-screen-drift.md)
+    rings = [ring for ring in box.PolyPolygon if len({(q.X, q.Y) for q in ring}) > 1] if box is not None else []
+    xs = [q.X for ring in rings for q in ring] or [0]
+    ys = [q.Y for ring in rings for q in ring] or [0]
     share = max((max(xs) - min(xs)) / f.Size.Width, (max(ys) - min(ys)) / f.Size.Height) if f is not None else 0
     check("a box shown at twice its size fills half the map", abs(share - 0.5) < 0.02 and inside(shapes), f"{share:.3f}")
     picture(g, "location_box.png")
@@ -465,6 +467,7 @@ with office(build(), screen) as (ctx, desk):
     main = next(h for h, t in screen.windows().items() if t.startswith(d3.Title))
 
     def open_dialog():
+        d3.CurrentController.Frame.activate()  # clicks on the invisible desktop do not bring a window to the front
         screen.click(main, 135, 10)  # Insert
         time.sleep(1.5)
         keys(main, DOWN, DOWN, DOWN, ENTER)  # Image, Chart, then ours
@@ -547,6 +550,7 @@ with office(build(), screen) as (ctx, desk):
     SETTINGS = "Location map settings"
 
     def open_settings():
+        d3.CurrentController.Frame.activate()  # clicks on the invisible desktop do not bring a window to the front
         screen.click(main, 135, 10)
         time.sleep(1.5)
         keys(main, DOWN, DOWN, DOWN, DOWN, ENTER)

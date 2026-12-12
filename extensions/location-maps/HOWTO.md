@@ -2,11 +2,13 @@
 
 English | [Bahasa Indonesia](HOWTO.id.md)
 
-Location Maps puts maps of countries and their admin areas into LibreOffice Calc and Writer: location maps that show
+Location Maps puts maps of countries and their admin areas into LibreOffice Calc, Writer, Draw and Impress: location maps that show
 where a place is, and thematic maps coloured from a table. This guide covers installing it, making and changing maps,
-downloading countries, what it cannot do yet, and removing it. Version 2026.12.
+downloading countries, what it cannot do yet, and removing it. Version 2026.12.1.
 
-Tested with LibreOffice 26.2.4.1 on Windows. Version 26.2 or later is required, because nothing older has been tried.
+Tested with LibreOffice 26.8.3.1 on Windows (version 2026.12 with 26.2.4.1). Version 26.2 or later is required, because nothing older has been tried.
+Draw and Impress need LibreOffice 26.8.3 or later, and were tested with 26.8.3.1. They are new in version
+2026.12.1.
 
 **Countries.** Indonesia comes with the extension. Every other country is downloaded the first time you choose it,
 after you agree (see [Download a country](#download-a-country)). [COUNTRIES.md](COUNTRIES.md) lists them all.
@@ -15,20 +17,28 @@ after you agree (see [Download a country](#download-a-country)). [COUNTRIES.md](
 
 1. Save your work in LibreOffice.
 2. Open Calc, then **Tools > Extensions**, and press **Add**.
-3. Choose `location-maps-2026.12.oxt`, downloaded from the [LibreOffice Extensions site](https://extensions.libreoffice.org/en/extensions/show/99808) or the
-   [release](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12). To build it from the repository
+3. Choose `location-maps-2026.12.1.oxt`, downloaded from the [LibreOffice Extensions site](https://extensions.libreoffice.org/en/extensions/show/99808) or the
+   [release](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12.1). To build it from the repository
    instead, run `python extensions/location-maps/tools/build_oxt.py`; it is written to `extensions/location-maps/dist/`.
 4. If an older version is installed, LibreOffice asks whether to replace it. Say yes.
 5. Restart LibreOffice when it asks.
 
-It adds two buttons next to **Insert Chart** on the standard toolbar, and two entries in the **Insert** menu, in Calc and
-in Writer. It uses the internet only to download a country's boundaries, and only after asking.
+From version 2026.12.1 on, **Tools > Extensions > Check for Updates** finds newer versions and installs them. Version
+2026.12 cannot do this, so update it once by hand with the steps above.
+
+It adds two buttons next to **Insert Chart** on the standard toolbar, and two entries in the **Insert** menu, in Calc,
+Writer, Draw and Impress. It uses the internet for two things:
+
+- **Boundaries:** it downloads a country's boundaries, and only after asking.
+- **Updates:** LibreOffice reads a small file on GitHub to see whether there is a newer version. It does so when you press
+  Check for Updates, and also with its own regular update check if that is on (Tools > Options > LibreOffice > Online Update).
+  LibreOffice sends its version, your operating system and its language with the request, and nothing about your maps.
 
 | In | Location maps | Thematic maps |
 |---|---|---|
 | Calc | On the current sheet, at the selected cell | On a new sheet with their table |
 | Writer | In the text at the cursor, like a large character, shrunk to fit the text width | Not available: they need a table |
-| Impress, Draw | Not yet: LibreOffice 26.2.4.1 crashes there on closing (see Known limits) | Not available |
+| Draw, Impress (LibreOffice 26.8.3 or later) | In the middle of the current page or slide, shrunk to fit inside its margins | Not available: they need a table |
 
 ## Insert a map
 
@@ -42,9 +52,11 @@ The pictures in this guide were made by `tools/screenshots.py`, in LibreOffice w
 
 Shows where something is: the place in red, its neighbours, a grid of degrees, a title, a north arrow and a scale bar.
 In Calc it is drawn on the current sheet, at the selected cell. In Writer it goes in the text where the cursor is, and
-moves with the text. It has no table and does not change by itself.
+moves with the text. In Draw and Impress it goes in the middle of the page or slide. It has no table and does not change by itself.
 
 ![A location map of Sleman in a Writer page, between two lines of text](examples/screenshots/en/location_writer.png)
+
+![The same map on an Impress slide](examples/screenshots/en/location_impress.png)
 
 | Show | You give | The map shows |
 |---|---|---|
@@ -209,9 +221,11 @@ A checklist for trying every part, and for testers.
 | A location map, made smaller, then a larger extent | It keeps its new size and place |
 | Markers, then a larger or smaller extent | The markers stay on their places |
 | A marker line with a typing mistake | OK is greyed out, and the message names the line |
+| Any program: copy a location map, then change the copy's settings | Only the copy changes |
 | Writer: type a line, insert a location map, type on | The map sits in the text and moves with it |
 | Writer: right-click the map, or select it and use Insert > Location Map Settings | The settings open, and OK redraws it in place |
-| Writer: Insert > Location Map | "A thematic map" is greyed out and says it needs Calc |
+| Writer, Draw, Impress: Insert > Location Map | "A thematic map" is greyed out and says it needs Calc |
+| Draw or Impress: insert a location map, undo, redo | The map goes away and comes back, one step each |
 | An admin area in a country marked "(download ... MB)", then Insert | A question names the country, the size and the folder. No downloads nothing; Yes downloads, then inserts the map |
 | The same in the thematic map window | The same question, then a new sheet with the table and map |
 | Download... with no internet connection | A message says the boundaries could not be downloaded, with the reason. No half-written file is left behind |
@@ -248,9 +262,9 @@ Each map's credit line names its source and says that it is simplified.
 - Downloaded countries stay on the computer. To remove them, delete `locationmaps/packs` in the LibreOffice user profile.
 - Languages: English and Bahasa Indonesia. Names of admin levels (Province, District) and number separators stay English.
   The texts on a map are in the language in use when it was last drawn.
-- No menus in Impress and Draw yet. LibreOffice 26.2.4.1 crashes when a Draw or Impress document is closed after a script
-  has given text to its shapes, with or without this extension
-  ([tdf#174787](https://bugs.documentfoundation.org/show_bug.cgi?id=174787)).
+- In Draw and Impress, the menu entries only show a message on LibreOffice older than 26.8.3. LibreOffice 26.2.4.1 crashes
+  when a Draw or Impress document is closed after a script has given text to its shapes, with or without this extension
+  ([tdf#174787](https://bugs.documentfoundation.org/show_bug.cgi?id=174787)). 26.8.3.1 does not.
 - In the automated checks, closing a Writer document after a long sequence (insert, settings, undo, redo, save, open
   again, with a dozen windows open) crashed LibreOffice in 2 of 3 runs, at the same place as the Draw crash. Inserting a
   map and closing the document was clean in 9 of 9 runs. Please note it if it happens to you.
@@ -270,9 +284,9 @@ Each map's credit line names its source and says that it is simplified.
   a value or of settings.
 - Label places are our own rule, not a cartographic placement engine. A label that does not fit is hidden, never moved,
   shortened or put outside with a leader line.
-- In Calc, on screen only, maps drawn by the published 2026.12 `.oxt` (built before this fix) can show thin gaps of 1-3 pixels between
+- In Calc, on screen only, maps drawn by version 2026.12 can show thin gaps of 1-3 pixels between
   areas, or areas past the coast, when the map spans several columns. PDF and image exports are not affected. Calc
-  moves each shape by the pixel rounding of the column it starts in. Location Maps now draws all areas from one shared
+  moves each shape by the pixel rounding of the column it starts in. Since 2026.12.1, Location Maps draws all areas from one shared
   corner, which avoids it; change any setting of an older map to redraw it. See [docs/calc-screen-drift.md](docs/calc-screen-drift.md).
 
 ## Remove it

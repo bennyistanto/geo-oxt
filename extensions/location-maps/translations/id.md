@@ -23,7 +23,7 @@ Location Maps
 Sisipkan peta lokasi untuk wilayah administratif, koordinat, atau kotak batas, atau peta unit administratif beserta
 tabel yang mewarnainya. Isi tabelnya dan peta akan mengikuti.
 
-Di Calc atau Writer, pilih Sisipkan > Peta Lokasi, atau tombol peta di samping Sisipkan Bagan. Klik kanan pada peta
+Di Calc, Writer, Draw, atau Impress, pilih Sisipkan > Peta Lokasi, atau tombol peta di samping Sisipkan Bagan. Klik kanan pada peta
 untuk pengaturannya. Peta tematik, yang diwarnai dari tabel, hanya bisa di Calc. Indonesia sudah disertakan dalam ekstensi,
 hingga tingkat admin 3; 317 negara dan wilayah lainnya diunduh saat pertama kali dipilih.
 
@@ -50,7 +50,10 @@ Pengaturan Peta Lokasi
 Location Maps
 
 ## message.open_document
-Buka lembar kerja atau dokumen teks terlebih dahulu.
+Buka lembar kerja, dokumen teks, gambar, atau presentasi terlebih dahulu.
+
+## message.drawing_needs_newer
+Peta lokasi di Draw dan Impress memerlukan LibreOffice {needed} atau yang lebih baru. Versi yang lebih lama bisa macet saat dokumen ditutup. Ini versi {version}.
 
 ## message.thematic_calc_only
 Peta tematik hanya bisa dibuat di Calc, karena warnanya berasal dari tabel.
@@ -61,7 +64,7 @@ Buka lembar kerja untuk membuat peta tematik. Peta lokasi tetap bisa dibuat di s
 Buka dokumen yang berisi peta lokasi terlebih dahulu.
 
 ## message.select_map
-Pilih sebuah peta lokasi terlebih dahulu, atau buka lembar atau halaman yang memuatnya.
+Pilih sebuah peta lokasi terlebih dahulu, atau buka lembar, halaman, atau salindia yang memuatnya.
 
 ## message.insert_failed
 Peta tidak dapat disisipkan.

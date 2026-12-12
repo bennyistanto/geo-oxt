@@ -59,7 +59,8 @@ def wait_window(title, present=True):
 
 def maps(doc):
     calc = doc.supportsService("com.sun.star.sheet.SpreadsheetDocument")
-    pages = [doc.Sheets.getByIndex(i).DrawPage for i in range(doc.Sheets.Count)] if calc else [doc.DrawPage]
+    pages = [doc.Sheets.getByIndex(i).DrawPage for i in range(doc.Sheets.Count)] if calc else [
+        doc.DrawPage if hasattr(doc, "DrawPage") else doc.DrawPages.getByIndex(0)]
     for _ in range(10):  # a map being drawn changes the shapes while they are counted
         try:
             return [p.getByIndex(j) for p in pages for j in range(p.Count)
@@ -214,4 +215,13 @@ with office(build(), screen) as (ctx, desk):
     time.sleep(1)
     w.storeToURL((OUT / "location_writer.png").as_uri(), props(FilterName="writer_png_Export"))
     print("page location_writer.png", flush=True)
+
+    # 6. A location map on an Impress slide. Needs LibreOffice 26.8.3 or later.
+    slides = desk.loadComponentFromURL("private:factory/simpress", "_blank", 0, ())
+    time.sleep(2)
+    slides.DrawPages.getByIndex(0).Layout = 20  # a blank slide
+    location(slides, "show=admin&iso=idn&level=2&code=ID3404&around=3")
+    time.sleep(1)
+    slides.storeToURL((OUT / "location_impress.png").as_uri(), props(FilterName="impress_png_Export"))
+    print("slide location_impress.png", flush=True)
 print("done", flush=True)

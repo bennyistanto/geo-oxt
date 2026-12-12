@@ -26,7 +26,7 @@ Location Maps
 Insert a location map of an admin area, a coordinate or a bounding box, or a map of administrative units together with
 the table that colours it. Fill in the table and the map follows.
 
-In Calc or Writer, choose Insert > Location Map, or the map button next to Insert Chart. Right-click a map for its
+In Calc, Writer, Draw or Impress, choose Insert > Location Map, or the map button next to Insert Chart. Right-click a map for its
 settings. Thematic maps, coloured from a table, work in Calc. Indonesia comes with the extension, down to admin level
 3; 317 more countries and territories are downloaded when first chosen.
 
@@ -56,7 +56,11 @@ Location Map Settings
 Location Maps
 
 ## message.open_document
-Open a spreadsheet or a text document first.
+Open a spreadsheet, a text document, a drawing or a presentation first.
+
+## message.drawing_needs_newer
+> {needed} and {version} are version numbers, such as 26.8.3.
+Location maps in Draw and Impress need LibreOffice {needed} or later. Older versions can crash when the document is closed. This is version {version}.
 
 ## message.thematic_calc_only
 Thematic maps work in Calc only, because they are coloured from a table.
@@ -67,7 +71,7 @@ Open a spreadsheet for a thematic map. Location maps work here too.
 Open a document with a location map first.
 
 ## message.select_map
-Select a location map first, or go to the sheet or page that has one.
+Select a location map first, or go to the sheet, page or slide that has one.
 
 ## message.insert_failed
 > Followed by the technical reason, in English.

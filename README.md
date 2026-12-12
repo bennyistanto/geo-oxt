@@ -1,14 +1,14 @@
 # Geo-related extension for LibreOffice
 
 LibreOffice extensions for maps and geographic data, written in Python. They install like any other extension
-(`.oxt`) and need nothing else on the computer. Location Maps uses the internet only to download a country's
-boundaries, and only after asking.
+(`.oxt`) and need nothing else on the computer. Location Maps uses the internet to download a country's
+boundaries, only after asking, and to let LibreOffice check for a newer version.
 
 ## Extensions
 
 | Extension | What it does | Status |
 |---|---|---|
-| [Location Maps](extensions/location-maps/) | Location maps of an admin area, a coordinate or a bounding box, and thematic maps coloured from a Calc table | Version 2026.12. Calc and Writer (thematic maps in Calc), 318 countries and territories, English and Bahasa Indonesia |
+| [Location Maps](extensions/location-maps/) | Location maps of an admin area, a coordinate or a bounding box, and thematic maps coloured from a Calc table | Version 2026.12.1. Calc, Writer, Draw and Impress (thematic maps in Calc), 318 countries and territories, English and Bahasa Indonesia |
 | [Geo Functions](extensions/geo-functions/) | Calc functions for places on the Earth: coordinates; distance, bearing and area on the WGS84 ellipsoid; UTM, Web Mercator and any Transverse Mercator grid; tracks, nearest points and centroids; web map tiles, geohash, WKT and GeoJSON; magnetic declination (WMM2025); sunrise, sun position and radiation; humidity, pressure and wind; FAO-56 evapotranspiration; SPI, ETCCDI indices and trend tests; runoff, channels, flood frequency and model scores | Version 2026.12. 72 functions in Calc, English and Bahasa Indonesia |
 
 More extensions are planned (a GeoPackage attribute editor, vector import into Draw). They will appear here when there
@@ -16,10 +16,10 @@ is something to try.
 
 ## Location Maps
 
-Choose **Insert > Location Map...** in Calc or Writer and answer one question: what would you like to map?
+Choose **Insert > Location Map...** in Calc, Writer, Draw or Impress and answer one question: what would you like to map?
 
 - **An admin area, a coordinate or a bounding box.** A location map with the place in red among its neighbours, a grid
-  of degrees, area names, your own markers and note, a title, a north arrow and a scale bar. In Calc and Writer. Coordinates can be typed as `-6.2`, `6.2 S`
+  of degrees, area names, your own markers and note, a title, a north arrow and a scale bar. In all four programs. Coordinates can be typed as `-6.2`, `6.2 S`
   or `6°12'00"S` (`6.2 LS` in Indonesian).
 - **A thematic map,** in Calc. A new sheet with a table of admin units and a map beside it. Type or paste values and the map
   recolours. Settings work like a GIS: single symbol, unique values or graduated classes, seven classification methods,
@@ -30,18 +30,17 @@ Choose **Insert > Location Map...** in Calc or Writer and answer one question: w
 |---|---|
 | ![Sleman regency in Indonesia, shown in red among its neighbours](extensions/location-maps/examples/screenshots/en/location_admin.png) | ![Jawa Barat province of Indonesia with regency and city names and values](extensions/location-maps/examples/screenshots/en/labels.png) |
 
-Impress and Draw are not supported yet, because LibreOffice 26.2.4.1 crashes when closing them after a script has
-added text ([tdf#174787](https://bugs.documentfoundation.org/show_bug.cgi?id=174787), [details](extensions/location-maps/README.md#where-it-works)).
+Location maps in Draw and Impress are new in 2026.12.1. They need LibreOffice 26.8.3 or later, because 26.2.4.1 crashes when closing such documents ([details](extensions/location-maps/README.md#where-it-works)).
 
 Maps are ordinary LibreOffice drawing shapes grouped together. They survive saving as ODS and XLSX, and keep following
 their table when the file is opened again with the extension installed.
 
 ### Install
 
-1. Download `location-maps-2026.12.oxt` from the [LibreOffice Extensions site](https://extensions.libreoffice.org/en/extensions/show/99808) or the [release](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12), or build it (see below).
+1. Download `location-maps-2026.12.1.oxt` from the [LibreOffice Extensions site](https://extensions.libreoffice.org/en/extensions/show/99808) or the [release](https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12.1), or build it (see below).
 2. In LibreOffice, choose **Tools > Extensions**, press **Add**, choose the file, and restart LibreOffice.
 
-Tested with LibreOffice 26.2.4.1 on Windows 11. Older versions and other systems have not been tried.
+Tested with LibreOffice 26.8.3.1 on Windows 11 (version 2026.12 with 26.2.4.1). Older versions and other systems have not been tried.
 [HOWTO.md](extensions/location-maps/HOWTO.md) explains how to use every part, with known limits. In Bahasa Indonesia:
 [HOWTO.id.md](extensions/location-maps/HOWTO.id.md).
 
@@ -51,7 +50,7 @@ Tested with LibreOffice 26.2.4.1 on Windows 11. Older versions and other systems
 python extensions/location-maps/tools/build_oxt.py
 ```
 
-This writes `extensions/location-maps/dist/location-maps-2026.12.oxt`. Tests without LibreOffice run with pytest:
+This writes `extensions/location-maps/dist/location-maps-2026.12.1.oxt`. Tests without LibreOffice run with pytest:
 
 ```powershell
 python -m pytest extensions/location-maps/tests
@@ -95,6 +94,9 @@ python extensions/geo-functions/tools/build_oxt.py
 Each extension's version is the year and month of its release, as `YYYY.MM`. A release is tagged with the extension's
 name, as in `location-maps-2026.12`, and Location Maps' boundary packs have their own release, `packs-2026.12`. A
 second release in the same month adds a number: `2026.12.1`.
+
+LibreOffice finds new versions of Location Maps (from 2026.12.1 on) through `extensions/location-maps/update.xml` on the
+`main` branch. `build_oxt.py` writes it, so push it together with the release it points at.
 
 ## Repository layout
 

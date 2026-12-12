@@ -8,6 +8,7 @@ import uno
 import unohelper
 from com.sun.star.awt import XActionListener, XItemListener
 from com.sun.star.awt.MessageBoxType import ERRORBOX, INFOBOX
+from com.sun.star.beans import PropertyValue
 from com.sun.star.lang import XServiceInfo
 from com.sun.star.task import XJob, XJobExecutor
 from com.sun.star.ui import XContextMenuInterceptor
@@ -22,7 +23,6 @@ from locationmaps.style import parse_limits
 EXTENSION = "geo-oxt.locationmaps"
 CALC = calc.CALC
 LINKS = {}  # keeps the links alive: document id -> [MapLink]
-VIEWS = {}  # document id -> [controllers that have the right-click entry]
 
 
 def packs_dir(ctx):
@@ -55,7 +55,7 @@ class MapMenu(unohelper.Base, XContextMenuInterceptor):
     def notifyContextMenuExecute(self, event):
         try:
             chosen = event.Selection.getSelection()
-            if chosen is None or not chosen.supportsService("com.sun.star.drawing.ShapeCollection") or not calc.selected_map(event.Selection.getModel(), only_selected=True):
+            if chosen is None or not chosen.supportsService("com.sun.star.drawing.ShapeCollection") or calc.selected_map(event.Selection.getModel(), only_selected=True) is None:
                 return IGNORED
             menu = event.ActionTriggerContainer
             i18n.follow_office(uno.getComponentContext())
@@ -71,28 +71,50 @@ class MapMenu(unohelper.Base, XContextMenuInterceptor):
             return IGNORED
 
 
-def remember(doc, links):
-    """Keep links alive, and give the windows of their document the right-click entry."""
+def offer_settings(doc):
+    """Give the window of a document with a map the right-click entry, once."""
     view = doc.CurrentController
-    if links and view is not None and not any(old == view for old in VIEWS.get(doc.RuntimeUID, [])):
+    if view is not None:
+        view.releaseContextMenuInterceptor(MENU)  # does nothing if it was not there
         view.registerContextMenuInterceptor(MENU)
-        VIEWS.setdefault(doc.RuntimeUID, []).append(view)
+
+
+def remember(doc, links):
+    """Keep links alive, and give the window of their document the right-click entry."""
+    if links:
+        offer_settings(doc)
     LINKS.setdefault(doc.RuntimeUID, []).extend(links)
     for uid in [u for u, ls in LINKS.items() if all(link.closed for link in ls)]:
         del LINKS[uid]  # documents that were closed
-        VIEWS.pop(uid, None)
 
 
-# Draw and Impress can hold location maps (calc.py draws them there with working undo), but LibreOffice 26.2.4.1 closes
-# unexpectedly when a Draw or Impress document whose shapes were given text by a script is closed, extension or not
-# (checked 2026-12-05). They stay off until a LibreOffice release fixes that.
-APPS = (calc.CALC, calc.WRITER)
+# LibreOffice 26.2.4.1 crashes when a Draw or Impress document is closed after a script gave text to its shapes, with or
+# without this extension (tdf#174787). 26.8.3.1 does not (checked 2026-12-11). Versions in between were not tried.
+DRAWING_SINCE = (26, 8, 3)
 
 
-def current_doc(ctx):
-    """The document in front, if maps can go in it: Calc or Writer."""
+def office_version(ctx):
+    """The version of LibreOffice, such as "26.8.3.1"."""
+    node = PropertyValue()
+    node.Name, node.Value = "nodepath", "/org.openoffice.Setup/Product"
+    provider = ctx.ServiceManager.createInstanceWithContext("com.sun.star.configuration.ConfigurationProvider", ctx)
+    return provider.createInstanceWithArguments("com.sun.star.configuration.ConfigurationAccess", (node,)).ooSetupVersionAboutBox
+
+
+def current_doc(ctx, missing):
+    """The document in front, if maps can go in it. Otherwise say why not (missing: the text for no such document) and
+    return None."""
     doc = ctx.ServiceManager.createInstanceWithContext("com.sun.star.frame.Desktop", ctx).getCurrentComponent()
-    return doc if calc.app(doc) in APPS else None
+    kind = calc.app(doc)
+    if kind is None:
+        message(ctx, t(missing), INFOBOX)
+        return None
+    if kind == calc.DRAWING:
+        version = office_version(ctx)
+        if tuple(int(n) for n in version.split(".")[:3]) < DRAWING_SINCE:
+            message(ctx, t("message.drawing_needs_newer", needed=".".join(map(str, DRAWING_SINCE)), version=version), INFOBOX)
+            return None
+    return doc
 
 
 def message(ctx, text, kind=ERRORBOX):
@@ -295,7 +317,7 @@ def insert_location(ctx, doc, params):
         name = calc.insert_location(ctx, doc, calc.current_page(doc), packs, params, x, y)
     finally:
         undo.leaveUndoContext()
-    remember(doc, [])
+    offer_settings(doc)
     return name
 
 
@@ -310,9 +332,9 @@ class InsertCommand(unohelper.Base, XJobExecutor, XServiceInfo):
     def trigger(self, args):
         try:
             i18n.follow_office(self.ctx)
-            doc = current_doc(self.ctx)
+            doc = current_doc(self.ctx, "message.open_document")
             if doc is None:
-                return message(self.ctx, t("message.open_document"), INFOBOX)
+                return
             in_calc = doc.supportsService(CALC)
             q = {k: v[0] for k, v in parse_qs(args or "").items()}
             if "show" in q:
@@ -388,18 +410,18 @@ class SettingsCommand(unohelper.Base, XJobExecutor, XServiceInfo):
     def trigger(self, args):
         try:
             i18n.follow_office(self.ctx)
-            doc = current_doc(self.ctx)
+            doc = current_doc(self.ctx, "message.open_map_first")
             if doc is None:
-                return message(self.ctx, t("message.open_map_first"), INFOBOX)
-            name = calc.selected_map(doc)
-            where = name and calc.location_of(doc, name)
+                return
+            group = calc.selected_map(doc)
+            where = group is not None and calc.location_of(doc, group)
             if where:
                 packs = packs_dir(self.ctx)
                 p = location_from(args, where) if args else LocationDialog(self.ctx, t("location.title.settings"), packs, catalogue(), where, t("button.ok")).run()
                 if p and p != where:
-                    calc.relocate(self.ctx, doc, name, packs, p)
+                    calc.relocate(self.ctx, doc, group, packs, p)
                 return
-            link = name and doc.supportsService(CALC) and link_of(doc, name)
+            link = group is not None and doc.supportsService(CALC) and link_of(doc, calc.name_of(group))
             if not link:
                 return message(self.ctx, t("message.select_map"), INFOBOX)
 
@@ -439,6 +461,8 @@ class ReconnectJob(unohelper.Base, XJob, XServiceInfo):
                 links = calc.reconnect(doc)
                 if links:
                     remember(doc, links)
+            if doc is not None and calc.has_map(doc):
+                offer_settings(doc)
         except Exception:
             traceback.print_exc()
         return ()

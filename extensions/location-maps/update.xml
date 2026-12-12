@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<description xmlns="http://openoffice.org/extensions/description/2006" xmlns:xlink="http://www.w3.org/1999/xlink"
+             xmlns:l="http://libreoffice.org/extensions/description/2011">
+  <identifier value="geo-oxt.locationmaps"/>
+  <version value="2026.12.1"/>
+  <dependencies>
+    <l:LibreOffice-minimal-version value="26.2" name="LibreOffice 26.2"/>
+  </dependencies>
+  <update-download>
+    <src xlink:href="https://github.com/bennyistanto/geo-oxt/releases/download/location-maps-2026.12.1/location-maps-2026.12.1.oxt"/>
+  </update-download>
+  <release-notes><src lang="en" xlink:href="https://github.com/bennyistanto/geo-oxt/releases/tag/location-maps-2026.12.1"/></release-notes>
+</description>

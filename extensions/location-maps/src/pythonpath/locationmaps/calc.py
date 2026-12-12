@@ -14,7 +14,7 @@ from com.sun.star.drawing.FillStyle import NONE as NO_FILL
 from com.sun.star.drawing.HatchStyle import SINGLE
 from com.sun.star.drawing.LineStyle import NONE as NO_LINE
 from com.sun.star.uno import Exception as UnoException
-from com.sun.star.util import XModifyListener
+from com.sun.star.util import XCloseListener, XModifyListener
 
 from . import core, place
 from .i18n import t
@@ -47,13 +47,24 @@ def app(doc):
 
 
 def draw_pages(doc):
-    """Every draw page of a document: one per sheet in Calc, one in Writer, one per page or slide in Draw and Impress."""
+    """Every draw page of a document: one per sheet in Calc, one in Writer, one per page or slide in Draw and Impress, and
+    there also the master pages and the notes."""
     kind = app(doc)
     if kind == CALC:
         return [doc.Sheets.getByIndex(i).DrawPage for i in range(doc.Sheets.Count)]
     if kind == WRITER:
         return [doc.DrawPage]
-    return [doc.DrawPages.getByIndex(i) for i in range(doc.DrawPages.Count)]
+    pages = [doc.DrawPages.getByIndex(i) for i in range(doc.DrawPages.Count)]
+    notes = [page.NotesPage for page in pages if hasattr(page, "NotesPage")]  # Impress only
+    return pages + [doc.MasterPages.getByIndex(i) for i in range(doc.MasterPages.Count)] + notes
+
+
+def has_map(doc):
+    """Whether a document that maps can go in has one."""
+    if app(doc) is None:
+        return False
+    shapes = (page.getByIndex(i) for page in draw_pages(doc) for i in range(page.Count))
+    return any((getattr(s, "Description", "") or getattr(s, "Name", "")).startswith(PREFIX) for s in shapes)
 
 
 def current_page(doc):
@@ -406,17 +417,36 @@ WRITER_PLACE = ("AnchorType", "AnchorPageNo", "HoriOrient", "HoriOrientRelation"
                 "VertOrientRelation", "VertOrientPosition", "TextWrap", "Opaque")
 
 
+def _writer_place(doc):
+    """Where the text cursor is in Writer. While a shape, a map or a frame is selected there is none: then just after that
+    object, or at the end of the text if it is not in the text."""
+    view = doc.CurrentController
+    try:
+        return view.ViewCursor.Start
+    except Exception:
+        pass
+    try:
+        chosen = view.Selection
+        if chosen.supportsService("com.sun.star.drawing.ShapeCollection"):
+            chosen = chosen.getByIndex(0)
+        return chosen.Anchor.End
+    except Exception:
+        return doc.Text.End
+
+
 def settle(doc, group):
     """Put a new map where it is easy to use outside Calc. Writer: in the text at the cursor, as a character, no larger than
     the text area. Draw and Impress: in the middle of the page, inside its margins."""
     kind = app(doc)
     if kind == WRITER:
-        cursor = doc.CurrentController.ViewCursor
-        style = doc.StyleFamilies.getByName("PageStyles").getByName(cursor.PageStyleName)
+        at = _writer_place(doc)
+        styles = doc.StyleFamilies.getByName("PageStyles")
+        name = getattr(at.Text.createTextCursorByRange(at), "PageStyleName", None)
+        style = styles.getByName(name if name and styles.hasByName(name) else "Standard")
         _shrink(group, style.Width - style.LeftMargin - style.RightMargin,
                 0.9 * (style.Height - style.TopMargin - style.BottomMargin))
         group.AnchorType = uno.Enum("com.sun.star.text.TextContentAnchorType", "AS_CHARACTER")
-        group.TextRange = cursor.Start
+        group.TextRange = at
     elif kind == DRAWING:
         page = current_page(doc)
         w, h = page.Width - page.BorderLeft - page.BorderRight, page.Height - page.BorderTop - page.BorderBottom
@@ -433,7 +463,8 @@ def _shrink(group, width, height):
 
 
 def selected_map(doc, only_selected=False):
-    """Name of the selected map, else of the only map on the sheet or page, else None."""
+    """The selected map, else the only map on the sheet or page, else None. The map itself and not its name: a copied map, as
+    on a duplicated slide or sheet, has the name of the first one."""
     view = doc.CurrentController
     chosen = view.Selection
     if chosen is not None and chosen.supportsService("com.sun.star.drawing.ShapeCollection"):
@@ -441,12 +472,12 @@ def selected_map(doc, only_selected=False):
             shape = chosen.getByIndex(i)
             while shape is not None and hasattr(shape, "Description"):  # the selection can be a part of the map
                 if _key(shape).startswith(PREFIX):
-                    return _key(shape)
+                    return shape
                 shape = getattr(shape, "Parent", None)
     if only_selected:
         return None
     page = current_page(doc)
-    found = [_key(page.getByIndex(i)) for i in range(page.Count) if _key(page.getByIndex(i)).startswith(PREFIX)]
+    found = [page.getByIndex(i) for i in range(page.Count) if _key(page.getByIndex(i)).startswith(PREFIX)]
     return found[0] if len(found) == 1 else None
 
 
@@ -463,6 +494,11 @@ def reconnect(doc, known=()):
 
 def _key(shape):
     return shape.Description or shape.Name  # XLSX files keep only the name
+
+
+def name_of(group):
+    """The name a map has in the document's properties."""
+    return _key(group)
 
 
 def _paper(group):
@@ -781,23 +817,23 @@ def insert_location(ctx, doc, page, packs, params, left, top):
     return name
 
 
-def location_of(doc, name):
-    """The settings a location map was drawn with, or None for a thematic map."""
+def location_of(doc, group):
+    """The settings a location map was drawn with, or None for a thematic map. Copies of a map share one list of settings,
+    and the background of each says which of them it was drawn with."""
     try:
-        info = json.loads(doc.DocumentProperties.UserDefinedProperties.getPropertyValue(name))
+        info = json.loads(doc.DocumentProperties.UserDefinedProperties.getPropertyValue(_key(group)))
     except Exception:
         return None
-    group = _find_group(doc, name)
-    if info.get("type") != "location" or group is None:
+    if info.get("type") != "location":
         return None
     paper = _paper(group)
     number = int(_key(paper)[11:]) if paper is not None else -1
     return place.complete_location(info["styles"][number])
 
 
-def relocate(ctx, doc, name, packs, params):
+def relocate(ctx, doc, old, packs, params):
     """Draw a location map again with other settings, in its place and at its size. One undo step."""
-    old = _find_group(doc, name)
+    name = _key(old)
     info = json.loads(doc.DocumentProperties.UserDefinedProperties.getPropertyValue(name))
     paper = _paper(old)
     k = paper.Size.Width / (WIDTH + 2 * MARGIN) if paper is not None else 1.0
@@ -821,12 +857,18 @@ def _draw_location(ctx, doc, page, packs, name, info, params, left, top):
         group = _compose_location(ctx, doc, holder, holder, packs, name, info, params, left, top)
     finally:
         undo.unlock()
-    undo.addUndoAction(Placed(doc, page, holder))
+    placed = Placed(doc, page, holder)
+    doc.addCloseListener(placed)
+    undo.addUndoAction(placed)
     return group
 
 
-class Placed(unohelper.Base, XUndoAction):
-    """Undo and redo of putting a map on a page, in Draw and Impress, which do not record it themselves."""
+class Placed(unohelper.Base, XUndoAction, XCloseListener):
+    """Undo and redo of putting a map on a page, in Draw and Impress, which do not record it themselves.
+
+    It lets go of the map when the document closes. LibreOffice 26.8.3.1 crashes just after closing if an undo action
+    still holds a shape then: the shape is destroyed after the document it belonged to.
+    """
 
     def __init__(self, doc, page, shape):
         self.doc, self.page, self.shape, self.Title = doc, page, shape, t("undo.location")
@@ -836,6 +878,15 @@ class Placed(unohelper.Base, XUndoAction):
 
     def redo(self):
         self._quietly(self.page.add)
+
+    def queryClosing(self, event, owner):
+        pass
+
+    def notifyClosing(self, event):
+        self.doc = self.page = self.shape = None
+
+    def disposing(self, event):
+        self.doc = self.page = self.shape = None
 
     def _quietly(self, do):
         undo = self.doc.UndoManager
